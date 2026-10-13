@@ -75,6 +75,24 @@ struct TurbineBaseData
     //! Wetted surface area for nacelle
     amrex::Real nacelle_area{0.0_rt};
 
+    /** Re-point the tangential force component during disk projection
+     *
+     *  The ActSrcDisk projection deposits each actuator node's force as a
+     *  Cartesian vector scaled by a scalar kernel weight. Because the
+     *  azimuthal basis has a half-width of 2*pi/num_blades, a cell at
+     *  azimuth theta_c receives the tangential force of a node at theta_n
+     *  still expressed along e_theta(theta_n). Only the component
+     *  cos(theta_c - theta_n) of it is tangential at the cell, so the
+     *  projected torque is short of the actuator torque by a factor
+     *  27/(4*pi^2) = 0.6839 for a three-bladed rotor.
+     *
+     *  When true, the tangential component of the node force is rotated to
+     *  e_theta of the receiving cell before deposition. The axial and radial
+     *  components are untouched. Default false reproduces the original
+     *  behaviour bit for bit.
+     */
+    bool tangential_correction{false};
+
     std::vector<ComponentView> blades;
     std::vector<FLLCData> fllc;
     ComponentView tower;

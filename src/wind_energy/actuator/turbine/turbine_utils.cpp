@@ -3,6 +3,7 @@
 #include "src/utilities/io_utils.H"
 #include "src/wind_energy/actuator/FLLC.H"
 #include "AMReX_REAL.H"
+#include "AMReX_Print.H"
 
 using namespace amrex::literals;
 
@@ -16,6 +17,12 @@ void read_inputs(
     tdata.num_vel_pts_blade = tdata.num_pts_blade;
     pp.get("num_points_tower", tdata.num_pts_tower);
     pp.query("nacelle_area", tdata.nacelle_area);
+    pp.query("tangential_correction", tdata.tangential_correction);
+    if (tdata.tangential_correction) {
+        amrex::Print() << "  Actuator: ADM tangential force correction "
+                          "is ENABLED (disk projection only)"
+                       << std::endl;
+    }
     pp.query("nacelle_drag_coeff", tdata.nacelle_cd);
 
     if (!pp.contains("epsilon") && !pp.contains("epsilon_chord")) {

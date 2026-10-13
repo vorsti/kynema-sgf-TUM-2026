@@ -142,6 +142,9 @@ operator()(const int lev, const amrex::MFIter& mfi, const amrex::Geometry& geom)
     // assume these will be copied to device by the lambda capture...
     const vs::Vector m_normal(tdata.rotor_frame.x());
     const vs::Vector m_origin(tdata.rot_center);
+    // unit rotor axis, needed to build azimuthal unit vectors
+    const vs::Vector nhat = m_normal.unit();
+    const bool do_tcorr = tdata.tangential_correction;
 
     amrex::ParallelFor(bx, [=] AMREX_GPU_DEVICE(int i, int j, int k) {
         const vs::Vector cc{
@@ -149,6 +152,16 @@ operator()(const int lev, const amrex::MFIter& mfi, const amrex::Geometry& geom)
             problo[1] + ((j + 0.5_rt) * dx[1]),
             problo[2] + ((k + 0.5_rt) * dx[2]),
         };
+
+        // Azimuthal unit vector at the receiving cell. Zero (and therefore
+        // flagged as degenerate below) for cells sitting on the rotor axis,
+        // where the azimuthal direction is undefined.
+        vs::Vector et_cc{0.0_rt, 0.0_rt, 0.0_rt};
+        if (do_tcorr) {
+            const auto dcc = cc - m_origin;
+            const auto rad_cc = dcc - nhat * (dcc & nhat);
+            et_cc = nhat ^ rad_cc.unit();
+        }
 
         amrex::RealArray src_force = {0.0_rt};
         // blade/disk contribution
@@ -170,9 +183,24 @@ operator()(const int lev, const amrex::MFIter& mfi, const amrex::Geometry& geom)
                     utils::gaussian1d(dist_on_disk.z(), eps[ip].x());
                 const auto projection_weight = weight_R * weight_T * weight_N;
 
-                src_force[0] += projection_weight * pforce.x();
-                src_force[1] += projection_weight * pforce.y();
-                src_force[2] += projection_weight * pforce.z();
+                // The kernel weight is a scalar, so without the correction
+                // below the node force arrives at the cell still expressed in
+                // the node's own azimuthal frame. Turn only its tangential
+                // part to the cell's own e_theta; the axial and radial parts
+                // are left exactly as they are.
+                vs::Vector pf = pforce;
+                if (do_tcorr && (vs::mag_sqr(et_cc) > 0.5_rt)) {
+                    const auto dnp = pos[ip] - m_origin;
+                    const auto rad_np = dnp - nhat * (dnp & nhat);
+                    const auto et_np = nhat ^ rad_np.unit();
+                    if (vs::mag_sqr(et_np) > 0.5_rt) {
+                        pf = pforce + (et_cc - et_np) * (pforce & et_np);
+                    }
+                }
+
+                src_force[0] += projection_weight * pf.x();
+                src_force[1] += projection_weight * pf.y();
+                src_force[2] += projection_weight * pf.z();
             }
         }
         // tower contribution
