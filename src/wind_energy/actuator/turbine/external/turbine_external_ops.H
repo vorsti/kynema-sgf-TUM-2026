@@ -130,6 +130,20 @@ void init_data_op(datatype& data)
         tdata.velocity_points_offset = sz_info[5];
     }
 
+    // FLLC pairs each blade force point with the velocity point of the same
+    // index (vel_rel, the correction applied to the blade velocities), so the
+    // number of points per blade must match on both sides
+    if (!tdata.fllc.empty() &&
+        (tdata.num_pts_blade != tdata.num_vel_pts_blade)) {
+        amrex::Abort(
+            "Actuator: FLLC requires num_points_blade (" +
+            std::to_string(tdata.num_pts_blade) +
+            ") to equal the number of velocity points per blade of the "
+            "structural solver (" +
+            std::to_string(tdata.num_vel_pts_blade) +
+            ", e.g. NumBlNds of the AeroDyn blade file)");
+    }
+
     tdata.vel_rel.assign(sz_info[1], vs::Vector::zero());
 
     if (info.is_root_proc) {
@@ -194,7 +208,12 @@ void update_vel_op(datatype& data)
         const auto& xdot = tdata.ext_data.solid_velocity(0);
         const auto& ydot = tdata.ext_data.solid_velocity(1);
         const auto& zdot = tdata.ext_data.solid_velocity(2);
-        for (int i = 0; i < tdata.vel_rel.size(); ++i) {
+        // vel_rel is sized to the force points; never read past the end of
+        // the (possibly shorter) velocity arrays
+        const int nrel = amrex::min(
+            static_cast<int>(tdata.vel_rel.size()),
+            tdata.ext_data.length_fluid_velocity(0));
+        for (int i = 0; i < nrel; ++i) {
             tdata.vel_rel[i][0] = uvel[i] - static_cast<amrex::Real>(xdot[i]);
             tdata.vel_rel[i][1] = vvel[i] - static_cast<amrex::Real>(ydot[i]);
             tdata.vel_rel[i][2] = wvel[i] - static_cast<amrex::Real>(zdot[i]);
