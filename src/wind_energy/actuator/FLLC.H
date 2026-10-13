@@ -2,6 +2,7 @@
 #define FLLC_H
 
 #include <cstdint>
+#include <iosfwd>
 #include "src/wind_energy/actuator/actuator_types.H"
 #include "src/wind_energy/actuator/ActParser.H"
 #include "AMReX_REAL.H"
@@ -35,6 +36,9 @@ struct FLLCData
     VecList lift;
     VecList grad_lift;
     bool initialized{false};
+    //! Set on restart: the post-initialization velocity update must not
+    //! advance the restored relaxed correction a second time
+    bool skip_next_update{false};
     bool different_sizes;
     RealList span_distance_vel;
     RealList span_distance_force;
@@ -69,6 +73,31 @@ void fllc_parse(const utils::ActParser& pp, FLLCData& data);
  */
 void fllc_init(
     FLLCData& data, const ComponentView& view, amrex::Real eps_chord);
+
+/**
+ * \brief Write the FLLC state of one blade to a checkpoint stream
+ *
+ * The relaxed correction velocity carries memory across time steps, and the
+ * span geometry is built from the node positions at initialization, so both
+ * are written to reproduce an uninterrupted run on restart.
+ *
+ * \param os Output stream (values are written exactly as hexfloats)
+ * \param data FLLC data of the blade
+ */
+void fllc_write_checkpoint(std::ostream& os, const FLLCData& data);
+
+/**
+ * \brief Restore the FLLC state of one blade from a checkpoint stream
+ *
+ * If the checkpointed state was initialized, the blade is marked initialized
+ * so that fllc_init does not reset it.
+ *
+ * \param is Input stream written by fllc_write_checkpoint
+ * \param data FLLC data of the blade
+ * \param view Component view of the blade (used to size work arrays)
+ */
+void fllc_read_checkpoint(
+    std::istream& is, FLLCData& data, const ComponentView& view);
 
 } // namespace kynema_sgf::actuator
 

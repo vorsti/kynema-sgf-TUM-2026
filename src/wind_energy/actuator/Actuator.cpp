@@ -104,6 +104,21 @@ void Actuator::post_init_actions()
         act->init_actuator_source();
     }
 
+    // Actuator state that is not part of the flow fields (e.g., the relaxed
+    // FLLC correction) is written with every checkpoint and restored on
+    // restart, before the first force computation uses it
+    auto& io_mgr = m_sim.io_manager();
+    if (io_mgr.is_restart()) {
+        for (auto& act : m_actuators) {
+            act->read_checkpoint(io_mgr.restart_file());
+        }
+    }
+    io_mgr.register_checkpoint_writer([this](const std::string& chkdir) {
+        for (auto& act : m_actuators) {
+            act->write_checkpoint(chkdir);
+        }
+    });
+
     // Ensure velocity fills ghost cells prior to sampling
     auto& vel = m_sim.repo().get_field("velocity");
     for (int lev = 0; lev < m_sim.repo().num_active_levels(); ++lev) {

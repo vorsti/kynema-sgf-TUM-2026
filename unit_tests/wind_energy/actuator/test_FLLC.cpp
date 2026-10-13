@@ -4,6 +4,7 @@
 #include "AMReX_REAL.H"
 
 #include <cmath>
+#include <sstream>
 
 using namespace amrex::literals;
 
@@ -127,6 +128,80 @@ TEST(TestFLLCData, kernel_stable_for_small_r_dis_double)
         EXPECT_NEAR(k, k_les_series(r_dis, eps), 1e-10 * limit)
             << "k_les diverged from analytic limit at r_dis=" << r_dis;
     }
+}
+
+TEST(TestFLLCData, checkpoint_round_trip_is_exact)
+{
+    const int num_points = 7;
+
+    VecList pos(num_points);
+    VecList dummy_vec(num_points);
+    RealList chord(num_points);
+    TensorList dummy_tensor(num_points);
+
+    ComponentView view;
+    view.pos = ::kynema_sgf::utils::slice(pos, 0, num_points);
+    view.force = ::kynema_sgf::utils::slice(dummy_vec, 0, num_points);
+    view.epsilon = ::kynema_sgf::utils::slice(dummy_vec, 0, num_points);
+    view.orientation = ::kynema_sgf::utils::slice(dummy_tensor, 0, num_points);
+    view.chord = ::kynema_sgf::utils::slice(chord, 0, num_points);
+    view.vel_rel = ::kynema_sgf::utils::slice(dummy_vec, 0, num_points);
+    view.vel_pos = ::kynema_sgf::utils::slice(pos, 0, num_points);
+
+    for (int ip = 0; ip < num_points; ++ip) {
+        // irregular, non-representable-in-decimal values
+        pos[ip] = {0.1_rt * ip, 1.0_rt / 3.0_rt * ip, std::sqrt(2.0_rt) * ip};
+        chord[ip] = 1.0_rt + (0.7_rt / (1.0_rt + ip));
+    }
+
+    FLLCData data;
+    data.eps_dr = 1.3_rt;
+    fllc_init(data, view, 0.25_rt);
+    for (int ip = 0; ip < num_points; ++ip) {
+        data.correction_velocity[ip] = {
+            std::exp(0.1_rt * ip), -1.0_rt / (7.0_rt + ip), std::sin(ip)};
+    }
+
+    std::stringstream ss;
+    fllc_write_checkpoint(ss, data);
+
+    FLLCData restored;
+    restored.eps_dr = data.eps_dr;
+    fllc_read_checkpoint(ss, restored, view);
+
+    ASSERT_TRUE(restored.initialized);
+    ASSERT_EQ(restored.different_sizes, data.different_sizes);
+    ASSERT_EQ(restored.r.size(), data.r.size());
+    ASSERT_EQ(restored.nonuniform_r.size(), data.nonuniform_r.size());
+    ASSERT_EQ(
+        restored.nonuniform_vel_rel.size(), data.nonuniform_r.size());
+    for (int ip = 0; ip < num_points; ++ip) {
+        // exact (bitwise) equality is required for a reproducible restart
+        EXPECT_EQ(restored.r[ip], data.r[ip]);
+        EXPECT_EQ(restored.dr[ip], data.dr[ip]);
+        EXPECT_EQ(restored.optimal_epsilon[ip], data.optimal_epsilon[ip]);
+        for (int d = 0; d < 3; ++d) {
+            EXPECT_EQ(
+                restored.correction_velocity[ip][d],
+                data.correction_velocity[ip][d]);
+        }
+    }
+    for (size_t i = 0; i < data.nonuniform_r.size(); ++i) {
+        EXPECT_EQ(restored.nonuniform_r[i], data.nonuniform_r[i]);
+        EXPECT_EQ(restored.nonuniform_dr[i], data.nonuniform_dr[i]);
+    }
+}
+
+TEST(TestFLLCData, checkpoint_of_uninitialized_state_stays_uninitialized)
+{
+    FLLCData data;
+    std::stringstream ss;
+    fllc_write_checkpoint(ss, data);
+
+    ComponentView view;
+    FLLCData restored;
+    fllc_read_checkpoint(ss, restored, view);
+    EXPECT_FALSE(restored.initialized);
 }
 
 } // namespace kynema_sgf::actuator

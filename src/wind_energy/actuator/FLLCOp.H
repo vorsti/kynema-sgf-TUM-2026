@@ -24,6 +24,10 @@ struct FLLCOp
         if (!fllc.initialized) {
             return;
         }
+        if (fllc.skip_next_update) {
+            fllc.skip_next_update = false;
+            return;
+        }
         switch (fllc.correction_type) {
         case FLLCType::ConstantChord: {
             constant_chord(data, fllc);

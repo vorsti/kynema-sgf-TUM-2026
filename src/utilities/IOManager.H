@@ -1,6 +1,7 @@
 #ifndef IOMANAGER_H
 #define IOMANAGER_H
 
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <set>
@@ -53,6 +54,17 @@ public:
         const amrex::Vector<amrex::BoxArray>& ba_chk,
         const amrex::Vector<amrex::DistributionMapping>& dm_chk,
         const amrex::IntVect& rep);
+
+    /** Register a function that writes additional (non-field) restart data
+     *
+     *  Called at the end of write_checkpoint_file with the checkpoint
+     *  directory name, after the directory hierarchy has been created.
+     */
+    void register_checkpoint_writer(
+        std::function<void(const std::string&)> writer)
+    {
+        m_chk_writers.push_back(std::move(writer));
+    }
 
     //! Register a variable for output
     void register_output_var(const std::string& fname)
@@ -129,6 +141,9 @@ private:
 
     //! Final list of fields for restart
     amrex::Vector<Field*> m_chk_fields;
+
+    //! Writers for additional restart data (see register_checkpoint_writer)
+    amrex::Vector<std::function<void(const std::string&)>> m_chk_writers;
 
     //! Variable names (including components) for output
     amrex::Vector<std::string> m_plt_var_names;

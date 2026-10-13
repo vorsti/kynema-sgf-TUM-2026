@@ -217,6 +217,10 @@ void IOManager::write_checkpoint_file(const int start_level, int end_level)
                     lev - start_level, chkname, level_prefix, field.name()));
         }
     }
+
+    for (const auto& writer : m_chk_writers) {
+        writer(chkname);
+    }
 }
 
 void IOManager::read_checkpoint_fields(

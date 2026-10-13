@@ -2,6 +2,11 @@
 #include "src/utilities/linear_interpolation.H"
 #include "AMReX_REAL.H"
 
+#include <cstdlib>
+#include <istream>
+#include <ostream>
+#include <string>
+
 using namespace amrex::literals;
 
 namespace kynema_sgf::actuator {
@@ -108,6 +113,126 @@ void fllc_init(
     }
 
     data.initialized = true;
+}
+
+namespace {
+
+void write_list(std::ostream& os, const RealList& list)
+{
+    os << list.size() << '\n';
+    for (const auto& v : list) {
+        os << v << '\n';
+    }
+}
+
+void write_list(std::ostream& os, const VecList& list)
+{
+    os << list.size() << '\n';
+    for (const auto& v : list) {
+        os << v.x() << ' ' << v.y() << ' ' << v.z() << '\n';
+    }
+}
+
+// std::hexfloat output cannot be read back with operator>> by all standard
+// libraries, so parse reals explicitly
+amrex::Real read_real(std::istream& is)
+{
+    std::string tok;
+    is >> tok;
+    return static_cast<amrex::Real>(std::strtod(tok.c_str(), nullptr));
+}
+
+void read_list(std::istream& is, RealList& list)
+{
+    std::size_t n = 0;
+    is >> n;
+    list.resize(n);
+    for (auto& v : list) {
+        v = read_real(is);
+    }
+}
+
+void read_list(std::istream& is, VecList& list)
+{
+    std::size_t n = 0;
+    is >> n;
+    list.resize(n);
+    for (auto& v : list) {
+        v.x() = read_real(is);
+        v.y() = read_real(is);
+        v.z() = read_real(is);
+    }
+}
+
+} // namespace
+
+void fllc_write_checkpoint(std::ostream& os, const FLLCData& data)
+{
+    os << std::hexfloat;
+    os << "FLLC_CHECKPOINT_V1\n";
+    os << static_cast<int>(data.initialized) << ' '
+       << static_cast<int>(data.different_sizes) << '\n';
+    if (!data.initialized) {
+        return;
+    }
+    write_list(os, data.r);
+    write_list(os, data.dr);
+    write_list(os, data.optimal_epsilon);
+    write_list(os, data.correction_velocity);
+    write_list(os, data.span_distance_force);
+    write_list(os, data.span_distance_vel);
+    write_list(os, data.nonuniform_r);
+    write_list(os, data.nonuniform_dr);
+}
+
+void fllc_read_checkpoint(
+    std::istream& is, FLLCData& data, const ComponentView& view)
+{
+    std::string tag;
+    is >> tag;
+    if (tag != "FLLC_CHECKPOINT_V1") {
+        amrex::Abort("fllc_read_checkpoint: invalid FLLC checkpoint data");
+    }
+    int initialized = 0;
+    int different_sizes = 0;
+    is >> initialized >> different_sizes;
+    if (initialized == 0) {
+        return;
+    }
+    data.different_sizes = (different_sizes != 0);
+    read_list(is, data.r);
+    read_list(is, data.dr);
+    read_list(is, data.optimal_epsilon);
+    read_list(is, data.correction_velocity);
+    read_list(is, data.span_distance_force);
+    read_list(is, data.span_distance_vel);
+    read_list(is, data.nonuniform_r);
+    read_list(is, data.nonuniform_dr);
+    if (!is) {
+        amrex::Abort("fllc_read_checkpoint: truncated FLLC checkpoint data");
+    }
+
+    const int npts = static_cast<int>(view.pos.size());
+    AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+        static_cast<int>(data.r.size()) == npts &&
+            static_cast<int>(data.correction_velocity.size()) == npts,
+        "fllc_read_checkpoint: number of blade points differs from the "
+        "checkpoint");
+
+    // Work arrays that are fully recomputed every step
+    data.vel_rel.resize(npts);
+    data.les_velocity.assign(npts, vs::Vector::zero());
+    data.optimal_velocity.assign(npts, vs::Vector::zero());
+    data.lift.assign(npts, vs::Vector::zero());
+    data.grad_lift.assign(npts, vs::Vector::zero());
+    data.force_point_velocity.assign(npts, vs::Vector::zero());
+    const auto npts_n = data.nonuniform_r.size();
+    data.nonuniform_vel_rel.resize(npts_n);
+    data.nonuniform_optimal_epsilon.resize(npts_n);
+    data.nonuniform_lift.resize(npts_n);
+
+    data.initialized = true;
+    data.skip_next_update = true;
 }
 
 void fllc_parse(const utils::ActParser& pp, FLLCData& data)

@@ -8,6 +8,11 @@
 #include "src/wind_energy/actuator/turbine/ActSrcDiskOp_Turbine.H"
 #include "src/wind_energy/actuator/disk/ActSrcDiskOp.H"
 #include "src/wind_energy/actuator/ActParser.H"
+#include "src/wind_energy/actuator/FLLC.H"
+
+#include <concepts>
+#include <fstream>
+#include <vector>
 
 namespace kynema_sgf {
 
@@ -63,6 +68,12 @@ public:
     virtual void prepare_outputs(const std::string&) = 0;
 
     virtual void write_outputs() = 0;
+
+    //! Write actuator state needed for an exact restart into a checkpoint
+    virtual void write_checkpoint(const std::string& /*chkdir*/) {}
+
+    //! Read actuator state written by write_checkpoint on restart
+    virtual void read_checkpoint(const std::string& /*chkdir*/) {}
 };
 
 /** Concrete implementation of the ActuatorModel for different actuator types.
@@ -183,6 +194,63 @@ public:
     {
         ops::InitDataOp<ActTrait, SrcTrait>()(m_data);
         m_src_op.initialize();
+    }
+
+    //! Per-blade FLLC state of turbines (FLLC relaxation carries memory)
+    void write_checkpoint(const std::string& chkdir) override
+    {
+        if constexpr (has_blade_fllc()) {
+            const auto& meta = m_data.meta();
+            if (meta.fllc.empty() || !m_data.info().is_root_proc) {
+                return;
+            }
+            std::ofstream os(fllc_checkpoint_file(chkdir));
+            for (const auto& fllc : meta.fllc) {
+                fllc_write_checkpoint(os, fllc);
+            }
+            AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+                os.good(), "ActModel: failed to write FLLC checkpoint for " +
+                               label());
+        }
+    }
+
+    void read_checkpoint(const std::string& chkdir) override
+    {
+        if constexpr (has_blade_fllc()) {
+            auto& meta = m_data.meta();
+            if (meta.fllc.empty()) {
+                return;
+            }
+            const auto fname = fllc_checkpoint_file(chkdir);
+            std::ifstream is(fname);
+            if (!is.good()) {
+                amrex::Print()
+                    << "WARNING: ActModel: no FLLC checkpoint " << fname
+                    << " found; FLLC for " << label()
+                    << " restarts from a zero correction" << std::endl;
+                return;
+            }
+            AMREX_ALWAYS_ASSERT(meta.fllc.size() == meta.blades.size());
+            for (size_t ib = 0; ib < meta.fllc.size(); ++ib) {
+                fllc_read_checkpoint(is, meta.fllc[ib], meta.blades[ib]);
+            }
+            amrex::Print() << "Restored FLLC state for " << label()
+                           << " from " << fname << std::endl;
+        }
+    }
+
+private:
+    static constexpr bool has_blade_fllc()
+    {
+        return requires(typename ActTrait::MetaType & m) {
+            { m.fllc } -> std::same_as<std::vector<FLLCData>&>;
+            m.blades;
+        };
+    }
+
+    std::string fllc_checkpoint_file(const std::string& chkdir) const
+    {
+        return chkdir + "/fllc_" + label();
     }
 };
 
