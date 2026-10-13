@@ -90,6 +90,19 @@ Real k_les_kernel(Real r_dis, Real eps)
     return 1. / eps2 + expm1_les * (1. / eps2 + 1. / (2. * r_dis * r_dis));
 }
 
+// Taylor series of the kernel about r_dis = 0 with x = r_dis^2/eps^2:
+//   k = (1/eps^2) * (1/2 - 3x/4 + 5x^2/12 - ...)
+// The kernel only reaches 0.5/eps^2 in the limit, so finite r_dis must be
+// compared against the series rather than the limit itself.
+template <typename Real>
+Real k_les_series(Real r_dis, Real eps)
+{
+    const auto eps2 = eps * eps;
+    const auto x = r_dis * r_dis / eps2;
+    return (Real(0.5) - (Real(0.75) * x) + (Real(5.0 / 12.0) * x * x)) /
+           eps2;
+}
+
 TEST(TestFLLCData, kernel_stable_for_small_r_dis_float)
 {
     const float eps = 4.0F;
@@ -99,7 +112,7 @@ TEST(TestFLLCData, kernel_stable_for_small_r_dis_float)
     // this fix (~1.3e-4 m between two independently-discretized grids).
     for (float r_dis : {1e-2F, 1e-4F, 1e-6F, 1e-8F, 1e-9F}) {
         const auto k = k_les_kernel(r_dis, eps);
-        EXPECT_NEAR(k, limit, 1e-4F)
+        EXPECT_NEAR(k, k_les_series(r_dis, eps), 1e-4F * limit)
             << "k_les diverged from analytic limit at r_dis=" << r_dis;
     }
 }
@@ -111,7 +124,7 @@ TEST(TestFLLCData, kernel_stable_for_small_r_dis_double)
 
     for (double r_dis : {1e-2, 1e-6, 1e-12, 1e-16}) {
         const auto k = k_les_kernel(r_dis, eps);
-        EXPECT_NEAR(k, limit, 1e-10)
+        EXPECT_NEAR(k, k_les_series(r_dis, eps), 1e-10 * limit)
             << "k_les diverged from analytic limit at r_dis=" << r_dis;
     }
 }
