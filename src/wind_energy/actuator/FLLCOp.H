@@ -120,10 +120,12 @@ struct FLLCOp
                 auto coefficient =
                     1.0_rt /
                     (-4.0_rt * std::numbers::pi_v<amrex::Real> * r_dis * vmag);
+                // Computed via expm1 (not 1 - exp(-x)) to avoid catastrophic
+                // cancellation when r_dis is tiny relative to eps
                 const auto cLes =
-                    1.0_rt - std::exp(-r_dis * r_dis / (eps_les * eps_les));
+                    -std::expm1(-r_dis * r_dis / (eps_les * eps_les));
                 const auto cOpt =
-                    1.0_rt - std::exp(-r_dis * r_dis / (eps_opt * eps_opt));
+                    -std::expm1(-r_dis * r_dis / (eps_opt * eps_opt));
 
                 // The sign of the induced velocity depends on which side of the
                 // blade we are on
@@ -259,15 +261,23 @@ struct FLLCOp
 
                 else {
 
-                    auto exp_les = std::exp(-r_dis * r_dis / eps_les2);
-                    auto exp_opt = std::exp(-r_dis * r_dis / eps_opt2);
+                    // k_les/k_opt algebraically rewritten from
+                    //   exp(-x)/eps^2 + (exp(-x) - 1) / (2 r_dis^2)
+                    // using exp(-x) = 1 + expm1(-x). This avoids computing
+                    // exp(-x) - 1 by direct subtraction, which loses all
+                    // precision (rounds to exactly 0) once r_dis^2/eps^2
+                    // is small enough that exp(-x) rounds to 1.0.
+                    const auto expm1_les =
+                        std::expm1(-r_dis * r_dis / eps_les2);
+                    const auto expm1_opt =
+                        std::expm1(-r_dis * r_dis / eps_opt2);
 
-                    k_les = (exp_les / eps_les2) +
-                            (1.0_rt / (2.0_rt * r_dis * r_dis) *
-                             (exp_les - 1.0_rt));
-                    k_opt = (exp_opt / eps_opt2) +
-                            (1.0_rt / (2.0_rt * r_dis * r_dis) *
-                             (exp_opt - 1.0_rt));
+                    k_les = (1.0_rt / eps_les2) +
+                            (expm1_les * ((1.0_rt / eps_les2) +
+                                          (1.0_rt / (2.0_rt * r_dis * r_dis))));
+                    k_opt = (1.0_rt / eps_opt2) +
+                            (expm1_opt * ((1.0_rt / eps_opt2) +
+                                          (1.0_rt / (2.0_rt * r_dis * r_dis))));
                 }
 
                 u_les[ip] =
