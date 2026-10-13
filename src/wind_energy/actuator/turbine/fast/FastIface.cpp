@@ -332,7 +332,11 @@ void ExtTurbIface<FastTurbine, FastSolverData>::ext_init_turbine(
     }
 
     // Determine the number of substeps for FAST per CFD timestep
-    fi.num_substeps = static_cast<int>(std::floor(fi.dt_cfd / fi.dt_ext));
+    // (a small epsilon guards against dt_cfd/dt_ext landing just below an
+    // integer due to amrex::Real/double rounding, e.g. float(0.02) vs.
+    // double 0.02 parsed from the FAST input file)
+    fi.num_substeps =
+        static_cast<int>(std::floor((fi.dt_cfd / fi.dt_ext) + 1.0e-6_rt));
 
     AMREX_ALWAYS_ASSERT(fi.num_substeps > 0);
     // Check that the time step sizes are consistent and FAST advances at an
@@ -340,7 +344,7 @@ void ExtTurbIface<FastTurbine, FastSolverData>::ext_init_turbine(
     amrex::Real dt_err =
         fi.dt_cfd / (static_cast<amrex::Real>(fi.num_substeps) * fi.dt_ext) -
         1.0_rt;
-    if (dt_err > 1.0e-12_rt) {
+    if (dt_err > 1.0e-4_rt) {
         amrex::Abort(
             "FastIFace: OpenFAST timestep is not an integral "
             "multiple of CFD timestep");
@@ -442,7 +446,11 @@ void ExtTurbIface<FastTurbine, FastSolverData>::ext_restart_turbine(
     }
 
     // Determine the number of substeps for FAST per CFD timestep
-    fi.num_substeps = static_cast<int>(std::floor(fi.dt_cfd / fi.dt_ext));
+    // (a small epsilon guards against dt_cfd/dt_ext landing just below an
+    // integer due to amrex::Real/double rounding, e.g. float(0.02) vs.
+    // double 0.02 parsed from the FAST input file)
+    fi.num_substeps =
+        static_cast<int>(std::floor((fi.dt_cfd / fi.dt_ext) + 1.0e-6_rt));
 
     AMREX_ALWAYS_ASSERT(fi.num_substeps > 0);
     // Check that the time step sizes are consistent and FAST advances at an
