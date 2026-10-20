@@ -39,6 +39,11 @@ struct FLLCData
     //! Set on restart: the post-initialization velocity update must not
     //! advance the restored relaxed correction a second time
     bool skip_next_update{false};
+    //! Set on restart: blade forces at the checkpoint. The first update after
+    //! a restart computes the lift from these instead of the forces the
+    //! external solver recomputes at restart, which differ from the forces
+    //! an uninterrupted run would use. Cleared after that update.
+    VecList restart_force;
     bool different_sizes;
     RealList span_distance_vel;
     RealList span_distance_force;
@@ -83,8 +88,13 @@ void fllc_init(
  *
  * \param os Output stream (values are written exactly as hexfloats)
  * \param data FLLC data of the blade
+ * \param view Component view of the blade; its current forces are stored for
+ *        the first update after a restart (none stored if null)
  */
-void fllc_write_checkpoint(std::ostream& os, const FLLCData& data);
+void fllc_write_checkpoint(
+    std::ostream& os,
+    const FLLCData& data,
+    const ComponentView* view = nullptr);
 
 /**
  * \brief Restore the FLLC state of one blade from a checkpoint stream

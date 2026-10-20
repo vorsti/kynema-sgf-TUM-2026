@@ -11,6 +11,7 @@
 #include "src/wind_energy/actuator/FLLC.H"
 
 #include <concepts>
+#include <cstdlib>
 #include <fstream>
 #include <vector>
 
@@ -214,6 +215,22 @@ public:
                 !written_while_advancing) {
                 meta.ext_ptr->write_turbine_checkpoint(tf.tid_local);
             }
+            // Fluid velocity buffer (previous step), needed by the FLLC
+            if (m_data.info().is_root_proc && !tf.is_solution0) {
+                const int n = tf.length_fluid_velocity(0);
+                std::ofstream os(ext_velocity_checkpoint_file(chkdir));
+                os << std::hexfloat << "EXT_FLUID_VELOCITY_V1 " << n << '\n';
+                for (int dir = 0; dir < 3; ++dir) {
+                    const auto* v = tf.fluid_velocity(dir);
+                    for (int i = 0; i < n; ++i) {
+                        os << static_cast<double>(v[i]) << '\n';
+                    }
+                }
+                AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
+                    os.good(),
+                    "ActModel: failed to write fluid velocity checkpoint for " +
+                        label());
+            }
         }
         if constexpr (has_blade_fllc()) {
             const auto& meta = m_data.meta();
@@ -221,8 +238,8 @@ public:
                 return;
             }
             std::ofstream os(fllc_checkpoint_file(chkdir));
-            for (const auto& fllc : meta.fllc) {
-                fllc_write_checkpoint(os, fllc);
+            for (int ib = 0; ib < static_cast<int>(meta.fllc.size()); ++ib) {
+                fllc_write_checkpoint(os, meta.fllc[ib], &meta.blades[ib]);
             }
             AMREX_ALWAYS_ASSERT_WITH_MESSAGE(
                 os.good(), "ActModel: failed to write FLLC checkpoint for " +
@@ -232,6 +249,24 @@ public:
 
     void read_checkpoint(const std::string& chkdir) override
     {
+        if constexpr (has_external_solver()) {
+            auto& meta = m_data.meta();
+            meta.restart_fluid_vel.clear();
+            std::ifstream is(ext_velocity_checkpoint_file(chkdir));
+            std::string tag;
+            int n = 0;
+            if (is >> tag >> n && tag == "EXT_FLUID_VELOCITY_V1" && n > 0) {
+                meta.restart_fluid_vel.resize(3 * static_cast<size_t>(n));
+                for (auto& v : meta.restart_fluid_vel) {
+                    std::string tok;
+                    is >> tok;
+                    v = static_cast<float>(std::strtod(tok.c_str(), nullptr));
+                }
+                if (!is) {
+                    meta.restart_fluid_vel.clear();
+                }
+            }
+        }
         if constexpr (has_blade_fllc()) {
             auto& meta = m_data.meta();
             if (meta.fllc.empty()) {
@@ -270,7 +305,13 @@ private:
             m.ext_data.time_index;
             m.ext_data.tid_local;
             m.ext_ptr->write_turbine_checkpoint(m.ext_data.tid_local);
+            m.restart_fluid_vel;
         };
+    }
+
+    std::string ext_velocity_checkpoint_file(const std::string& chkdir) const
+    {
+        return chkdir + "/ext_fluid_vel_" + label();
     }
 
     std::string fllc_checkpoint_file(const std::string& chkdir) const

@@ -5,6 +5,8 @@
 #include "src/wind_energy/actuator/actuator_ops.H"
 #include "src/wind_energy/actuator/actuator_utils.H"
 #include "src/wind_energy/actuator/FLLCOp.H"
+
+#include <algorithm>
 #include "src/utilities/IOManager.H"
 #include "src/wind_energy/actuator/turbine/external/turbine_external_utils.H"
 
@@ -210,13 +212,28 @@ void update_vel_op(datatype& data)
         const auto& zdot = tdata.ext_data.solid_velocity(2);
         // vel_rel is sized to the force points; never read past the end of
         // the (possibly shorter) velocity arrays
-        const int nrel = amrex::min(
-            static_cast<int>(tdata.vel_rel.size()),
-            tdata.ext_data.length_fluid_velocity(0));
+        const int nfv = tdata.ext_data.length_fluid_velocity(0);
+        const int nrel =
+            amrex::min(static_cast<int>(tdata.vel_rel.size()), nfv);
+        // After a restart, the first FLLC update that is not skipped takes
+        // the previous-step velocities from the checkpoint (the buffer was
+        // overwritten during re-initialization)
+        auto& pending = tdata.restart_fluid_vel;
+        bool use_pending =
+            (static_cast<int>(pending.size()) == 3 * nfv) &&
+            std::none_of(tdata.fllc.begin(), tdata.fllc.end(), [](const auto& f) {
+                return f.skip_next_update;
+            });
+        const float* uprev = use_pending ? pending.data() : uvel;
+        const float* vprev = use_pending ? pending.data() + nfv : vvel;
+        const float* wprev = use_pending ? pending.data() + (2 * nfv) : wvel;
         for (int i = 0; i < nrel; ++i) {
-            tdata.vel_rel[i][0] = uvel[i] - static_cast<amrex::Real>(xdot[i]);
-            tdata.vel_rel[i][1] = vvel[i] - static_cast<amrex::Real>(ydot[i]);
-            tdata.vel_rel[i][2] = wvel[i] - static_cast<amrex::Real>(zdot[i]);
+            tdata.vel_rel[i][0] = uprev[i] - static_cast<amrex::Real>(xdot[i]);
+            tdata.vel_rel[i][1] = vprev[i] - static_cast<amrex::Real>(ydot[i]);
+            tdata.vel_rel[i][2] = wprev[i] - static_cast<amrex::Real>(zdot[i]);
+        }
+        if (use_pending || (static_cast<int>(pending.size()) != 3 * nfv)) {
+            pending.clear();
         }
         // Loop through each blade and apply the FLLC
         for (int i = 0; i < tdata.num_blades; ++i) {

@@ -6,6 +6,8 @@
 #include "src/core/ExtSolver.H"
 #include "AMReX_REAL.H"
 
+#include <vector>
+
 using namespace amrex::literals;
 
 namespace kynema_sgf::actuator {
@@ -20,6 +22,12 @@ struct TurbineExternalData : public TurbineBaseData
     ::ext_turb::ExtTurbIface<SolverTurbine, SolverData>* ext_ptr{nullptr};
 
     MPI_Comm tcomm{MPI_COMM_NULL};
+
+    //! Set on restart: the external solver's fluid velocity buffer (u, v, w)
+    //! at the checkpoint. The FLLC builds its relative velocity from this
+    //! buffer, which holds the previous step's velocities; the first FLLC
+    //! update after a restart uses the checkpointed values. Cleared after it.
+    std::vector<float> restart_fluid_vel;
 };
 
 template <typename SolverTurbine, typename SolverData>

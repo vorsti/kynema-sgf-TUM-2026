@@ -41,6 +41,8 @@ struct FLLCOp
             // this should be unreachable
             throw std::runtime_error("Invalid FLLC type");
         }
+        // The checkpointed forces stand in only for the first update
+        fllc.restart_force.clear();
     }
 
     static void constant_chord(ComponentView& data, FLLCData& fllc)
@@ -75,7 +77,9 @@ struct FLLCOp
          * Compute equation 5.3_rt from Martinez-Tossas and Meneveau 2019
          */
         for (int ip = 0; ip < npts; ++ip) {
-            const auto force = data.force[ip];
+            const auto force = fllc.restart_force.empty()
+                                   ? data.force[ip]
+                                   : fllc.restart_force[ip];
             const auto vel = data.vel_rel[ip];
             const auto dr = fllc.dr[ip];
             const auto vmag = amrex::max<amrex::Real>(
@@ -200,7 +204,9 @@ struct FLLCOp
          * Compute the lift force distribution (G)
          */
         for (int ip = 0; ip < npts; ++ip) {
-            const auto force = data.force[ip];
+            const auto force = fllc.restart_force.empty()
+                                   ? data.force[ip]
+                                   : fllc.restart_force[ip];
             const auto vel = data.vel_rel[ip];
             const auto dr = fllc.dr[ip];
             const auto vmag = amrex::max<amrex::Real>(

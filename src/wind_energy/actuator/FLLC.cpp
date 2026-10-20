@@ -166,10 +166,11 @@ void read_list(std::istream& is, VecList& list)
 
 } // namespace
 
-void fllc_write_checkpoint(std::ostream& os, const FLLCData& data)
+void fllc_write_checkpoint(
+    std::ostream& os, const FLLCData& data, const ComponentView* view)
 {
     os << std::hexfloat;
-    os << "FLLC_CHECKPOINT_V1\n";
+    os << "FLLC_CHECKPOINT_V2\n";
     os << static_cast<int>(data.initialized) << ' '
        << static_cast<int>(data.different_sizes) << '\n';
     if (!data.initialized) {
@@ -183,6 +184,12 @@ void fllc_write_checkpoint(std::ostream& os, const FLLCData& data)
     write_list(os, data.span_distance_vel);
     write_list(os, data.nonuniform_r);
     write_list(os, data.nonuniform_dr);
+    // V2: blade forces at the checkpoint (see FLLCData::restart_force)
+    VecList force;
+    if (view != nullptr) {
+        force.assign(view->force.begin(), view->force.end());
+    }
+    write_list(os, force);
 }
 
 void fllc_read_checkpoint(
@@ -190,7 +197,8 @@ void fllc_read_checkpoint(
 {
     std::string tag;
     is >> tag;
-    if (tag != "FLLC_CHECKPOINT_V1") {
+    const bool has_force = (tag == "FLLC_CHECKPOINT_V2");
+    if (!has_force && (tag != "FLLC_CHECKPOINT_V1")) {
         amrex::Abort("fllc_read_checkpoint: invalid FLLC checkpoint data");
     }
     int initialized = 0;
@@ -208,6 +216,10 @@ void fllc_read_checkpoint(
     read_list(is, data.span_distance_vel);
     read_list(is, data.nonuniform_r);
     read_list(is, data.nonuniform_dr);
+    data.restart_force.clear();
+    if (has_force) {
+        read_list(is, data.restart_force);
+    }
     if (!is) {
         amrex::Abort("fllc_read_checkpoint: truncated FLLC checkpoint data");
     }
@@ -218,6 +230,9 @@ void fllc_read_checkpoint(
             static_cast<int>(data.correction_velocity.size()) == npts,
         "fllc_read_checkpoint: number of blade points differs from the "
         "checkpoint");
+    if (static_cast<int>(data.restart_force.size()) != npts) {
+        data.restart_force.clear();
+    }
 
     // Work arrays that are fully recomputed every step
     data.vel_rel.resize(npts);
