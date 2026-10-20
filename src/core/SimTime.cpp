@@ -4,6 +4,8 @@
 #include "AMReX_Print.H"
 #include "AMReX_REAL.H"
 
+#include <sstream>
+
 using namespace amrex::literals;
 
 namespace kynema_sgf {
@@ -20,6 +22,7 @@ void SimTime::parse_parameters()
     pp.query("stop_time", m_stop_time);
     pp.query("max_step", m_stop_time_index);
     pp.query("max_wall_time", m_max_wall_time);
+    pp.query("max_wall_time_safety", m_wall_time_safety);
     pp.query("delay_time", m_delay_time);
     pp.query("fixed_dt", m_fixed_dt);
     pp.query("initial_dt", m_initial_dt);
@@ -108,6 +111,7 @@ void SimTime::parse_parameters()
 
 bool SimTime::new_timestep()
 {
+    check_wall_time_budget();
     bool continue_sim = continue_simulation();
 
     if (m_is_init && (m_verbose >= 0)) {
@@ -479,6 +483,38 @@ void SimTime::set_wall_start_time()
 {
     m_wall_start =
         static_cast<amrex::Real>(amrex::ParallelDescriptor::second());
+}
+
+void SimTime::check_wall_time_budget()
+{
+    const auto now =
+        static_cast<amrex::Real>(amrex::ParallelDescriptor::second());
+    if (m_step_wall_start >= 0.0_rt) {
+        m_last_step_wall = now - m_step_wall_start;
+    }
+    m_step_wall_start = now;
+
+    if ((m_max_wall_time <= 0.0_rt) || m_is_init || m_stop_requested) {
+        return;
+    }
+
+    // Elapsed time plus what one more step and the final checkpoint would
+    // take; the max over ranks makes every rank take the same decision
+    amrex::Real projected =
+        (now - m_wall_start) +
+        (m_wall_time_safety * (m_last_step_wall + m_chkpt_wall));
+    amrex::ParallelDescriptor::ReduceRealMax(projected);
+    if (projected > (m_max_wall_time * 3600.0_rt)) {
+        m_wall_time_stop = true;
+        std::ostringstream reason;
+        reason << "time.max_wall_time (" << m_max_wall_time
+               << " h) would be exceeded by the next step and a checkpoint "
+                  "(last step "
+               << m_last_step_wall << " s, last checkpoint " << m_chkpt_wall
+               << " s); stopping after step " << m_time_index
+               << " with a checkpoint";
+        request_stop(reason.str());
+    }
 }
 
 bool SimTime::exceed_max_wall_time() const

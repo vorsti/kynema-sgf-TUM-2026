@@ -214,6 +214,10 @@ public:
      */
     [[nodiscard]] bool write_final_plot_file() const
     {
+        // A wall-clock stop only needs the checkpoint to continue the run
+        if (m_wall_time_stop) {
+            return write_last_plot_file();
+        }
         return m_stop_requested ? !write_plot_file() : write_last_plot_file();
     }
 
@@ -229,6 +233,26 @@ public:
 
     //! Check if maximum wall clock time has been exceeded
     [[nodiscard]] bool exceed_max_wall_time() const;
+
+    /** Stop ahead of time.max_wall_time
+     *
+     *  Called before every timestep. Records how long the previous step
+     *  took and requests a graceful stop if the elapsed time plus
+     *  time.max_wall_time_safety x (last step + last checkpoint write) would
+     *  exceed time.max_wall_time. The stop writes a final checkpoint (see
+     *  write_final_checkpoint), so the run can continue from it without
+     *  losing steps and without being killed mid-write.
+     */
+    void check_wall_time_budget();
+
+    //! Record how long the last checkpoint write took (seconds)
+    void set_checkpoint_wall_time(const amrex::Real seconds)
+    {
+        m_chkpt_wall = seconds;
+    }
+
+    //! True if the run stopped ahead of time.max_wall_time
+    [[nodiscard]] bool wall_time_stop() const { return m_wall_time_stop; }
 
     /** Return true if TinyProfiler output should be sent to the log file at
      * this timestep
@@ -263,6 +287,22 @@ private:
 
     //! Initialization wall clock time in seconds
     amrex::Real m_wall_start{0.0_rt};
+
+    //! Safety factor on (last step + last checkpoint write) for the
+    //! predictive wall-clock stop
+    amrex::Real m_wall_time_safety{1.5_rt};
+
+    //! Wall clock time at the start of the current step (seconds, -1: unset)
+    amrex::Real m_step_wall_start{-1.0_rt};
+
+    //! Wall clock duration of the last completed step (seconds)
+    amrex::Real m_last_step_wall{0.0_rt};
+
+    //! Wall clock duration of the last checkpoint write (seconds)
+    amrex::Real m_chkpt_wall{0.0_rt};
+
+    //! The run is stopping because the next step would not fit
+    bool m_wall_time_stop{false};
 
     //! Delayed adaptive stepping
     amrex::Real m_delay_time{-1.0_rt};

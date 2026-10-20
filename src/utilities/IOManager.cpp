@@ -192,6 +192,8 @@ void IOManager::write_plot_file()
 void IOManager::write_checkpoint_file(const int start_level, int end_level)
 {
     BL_PROFILE("kynema-sgf::IOManager::write_checkpoint_file");
+    const auto wall_begin =
+        static_cast<amrex::Real>(amrex::ParallelDescriptor::second());
     const std::string level_prefix = "Level_";
     const std::string chkname =
         amrex::Concatenate(m_chk_prefix, m_sim.time().time_index());
@@ -221,6 +223,11 @@ void IOManager::write_checkpoint_file(const int start_level, int end_level)
     for (const auto& writer : m_chk_writers) {
         writer(chkname);
     }
+
+    // Used by the predictive time.max_wall_time stop
+    m_sim.time().set_checkpoint_wall_time(
+        static_cast<amrex::Real>(amrex::ParallelDescriptor::second()) -
+        wall_begin);
 }
 
 void IOManager::read_checkpoint_fields(

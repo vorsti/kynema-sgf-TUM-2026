@@ -196,9 +196,25 @@ public:
         m_src_op.initialize();
     }
 
-    //! Per-blade FLLC state of turbines (FLLC relaxation carries memory)
+    //! Per-blade FLLC state of turbines (FLLC relaxation carries memory) and
+    //! the external turbine solver (OpenFAST) state
     void write_checkpoint(const std::string& chkdir) override
     {
+        if constexpr (has_external_solver()) {
+            // The external solver writes its own checkpoint every
+            // chkpt_interval CFD steps while advancing. A checkpoint written
+            // at any other step (e.g. the final one of a time.max_wall_time
+            // stop) needs a matching external checkpoint to restart from.
+            auto& meta = m_data.meta();
+            auto& tf = meta.ext_data;
+            const bool written_while_advancing =
+                (tf.chkpt_interval > 0) && (tf.num_substeps > 0) &&
+                ((tf.time_index / tf.num_substeps) % tf.chkpt_interval == 0);
+            if (m_data.info().is_root_proc && !tf.is_solution0 &&
+                !written_while_advancing) {
+                meta.ext_ptr->write_turbine_checkpoint(tf.tid_local);
+            }
+        }
         if constexpr (has_blade_fllc()) {
             const auto& meta = m_data.meta();
             if (meta.fllc.empty() || !m_data.info().is_root_proc) {
@@ -245,6 +261,15 @@ private:
         return requires(typename ActTrait::MetaType & m) {
             { m.fllc } -> std::same_as<std::vector<FLLCData>&>;
             m.blades;
+        };
+    }
+
+    static constexpr bool has_external_solver()
+    {
+        return requires(typename ActTrait::MetaType & m) {
+            m.ext_data.time_index;
+            m.ext_data.tid_local;
+            m.ext_ptr->write_turbine_checkpoint(m.ext_data.tid_local);
         };
     }
 
