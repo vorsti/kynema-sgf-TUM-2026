@@ -163,11 +163,32 @@ operator()(const int lev, const amrex::MFIter& mfi, const amrex::Geometry& geom)
             et_cc = nhat ^ rad_cc.unit();
         }
 
+        // Distance of the cell from the rotor axis, same arithmetic as the
+        // radial part of utils::delta_pnts_cyl. The radial weight
+        // linear_basis_1d is zero unless |r_cc - r_node| < dR, so only the
+        // two nodes per blade that bracket the cell radius contribute. All
+        // others are skipped before the acos/exp/tangential-correction work
+        // (their contribution would be an exact zero). The small margin keeps
+        // every node whose weight could be nonzero.
+        const auto dcc_axis = cc - m_origin;
+        const amrex::Real r_cc = vs::mag(
+            dcc_axis -
+            m_normal * ((dcc_axis & m_normal) / (m_normal & m_normal)));
+        const amrex::Real dR_skip = dR * (1.0_rt + 1.0e-10_rt);
+
         amrex::RealArray src_force = {0.0_rt};
         // blade/disk contribution
         for (int ib = 0; ib < nBlades; ++ib) {
             const int ioff = blade_start + (ib * nPB);
             for (int ip = ioff; ip < ioff + nPB; ++ip) {
+                const auto dnp_axis = pos[ip] - m_origin;
+                const amrex::Real r_np = vs::mag(
+                    dnp_axis -
+                    m_normal * ((dnp_axis & m_normal) / (m_normal & m_normal)));
+                if (std::abs(r_cc - r_np) >= dR_skip) {
+                    continue;
+                }
+
                 const auto R =
                     utils::delta_pnts_cyl(m_origin, m_normal, m_origin, pos[ip])
                         .x();
