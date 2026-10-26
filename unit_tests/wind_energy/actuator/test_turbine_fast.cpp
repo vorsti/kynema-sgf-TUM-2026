@@ -7,6 +7,8 @@
 #include "src/wind_energy/actuator/Actuator.H"
 #include "AMReX_REAL.H"
 
+#include <type_traits>
+
 using namespace amrex::literals;
 
 #define KS_ENABLE_OPENFAST_UTEST 0
@@ -95,6 +97,13 @@ TYPED_TEST(ActTurbineFastTest, test_ops)
         using ReadOp = act::ops::ReadInputsOp<act::TurbineFast, TypeParam>;
         ReadOp op;
         op(data, pp);
+    }
+    // ADM projection force corrections default to on for the disk source
+    // and off for the line source
+    {
+        constexpr bool is_disk = std::is_same_v<TypeParam, act::ActSrcDisk>;
+        EXPECT_EQ(data.meta().tangential_correction, is_disk);
+        EXPECT_EQ(data.meta().radial_correction, is_disk);
     }
 
     amrex::Vector<int> act_proc_count(::amrex::ParallelDescriptor::NProcs(), 0);
