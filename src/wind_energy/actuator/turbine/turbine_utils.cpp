@@ -9,18 +9,39 @@ using namespace amrex::literals;
 
 namespace kynema_sgf::actuator::utils {
 
+void read_disk_projection_corrections(
+    TurbineBaseData& tdata, const utils::ActParser& pp, const bool disk_source)
+{
+    tdata.tangential_correction = disk_source;
+    tdata.radial_correction = disk_source;
+    pp.query("tangential_correction", tdata.tangential_correction);
+    pp.query("radial_correction", tdata.radial_correction);
+}
+
 void read_inputs(
-    TurbineBaseData& tdata, TurbineInfo& tinfo, const utils::ActParser& pp)
+    TurbineBaseData& tdata,
+    TurbineInfo& tinfo,
+    const utils::ActParser& pp,
+    const bool disk_source)
 {
     pp.query("num_blades", tdata.num_blades);
     pp.get("num_points_blade", tdata.num_pts_blade);
     tdata.num_vel_pts_blade = tdata.num_pts_blade;
     pp.get("num_points_tower", tdata.num_pts_tower);
     pp.query("nacelle_area", tdata.nacelle_area);
-    pp.query("tangential_correction", tdata.tangential_correction);
-    if (tdata.tangential_correction) {
-        amrex::Print() << "  Actuator: ADM tangential force correction "
-                          "is ENABLED (disk projection only)"
+    read_disk_projection_corrections(tdata, pp, disk_source);
+    if (disk_source) {
+        amrex::Print() << "  Actuator " << tinfo.label
+                       << ": ADM tangential correction = "
+                       << (tdata.tangential_correction ? "ON" : "OFF")
+                       << ", radial correction = "
+                       << (tdata.radial_correction ? "ON" : "OFF")
+                       << std::endl;
+    } else if (tdata.tangential_correction || tdata.radial_correction) {
+        amrex::Print() << "  WARNING: Actuator " << tinfo.label
+                       << ": tangential_correction/radial_correction only "
+                          "apply to the disk (ADM) source and are ignored "
+                          "for this line (ALM) turbine"
                        << std::endl;
     }
     pp.query("nacelle_drag_coeff", tdata.nacelle_cd);

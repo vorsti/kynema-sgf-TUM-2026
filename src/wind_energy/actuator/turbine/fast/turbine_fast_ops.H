@@ -5,6 +5,8 @@
 #include "src/wind_energy/actuator/turbine/external/turbine_external_ops.H"
 #include "AMReX_REAL.H"
 
+#include <type_traits>
+
 using namespace amrex::literals;
 
 namespace kynema_sgf::actuator::ops {
@@ -14,7 +16,8 @@ struct ReadInputsOp<TurbineFast, SrcTrait>
 {
     void operator()(TurbineFast::DataType& data, const utils::ActParser& pp)
     {
-        read_ops<TurbineFast::DataType>(data, pp);
+        read_ops<TurbineFast::DataType>(
+            data, pp, std::is_same_v<SrcTrait, ActSrcDisk>);
 
         auto& tf = data.meta().ext_data;
 

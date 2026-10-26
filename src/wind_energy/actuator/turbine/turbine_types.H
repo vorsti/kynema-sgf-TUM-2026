@@ -83,15 +83,49 @@ struct TurbineBaseData
      *  azimuth theta_c receives the tangential force of a node at theta_n
      *  still expressed along e_theta(theta_n). Only the component
      *  cos(theta_c - theta_n) of it is tangential at the cell, so the
-     *  projected torque is short of the actuator torque by a factor
-     *  27/(4*pi^2) = 0.6839 for a three-bladed rotor.
+     *  projected torque is only 2*(1 - cos T)/T^2 (T = 2*pi/num_blades)
+     *  times the actuator torque, i.e. 27/(4*pi^2) = 0.6839 times for a
+     *  three-bladed rotor.
      *
      *  When true, the tangential component of the node force is rotated to
      *  e_theta of the receiving cell before deposition. The axial and radial
-     *  components are untouched. Default false reproduces the original
-     *  behaviour bit for bit.
+     *  components are untouched. False reproduces the original behaviour
+     *  bit for bit.
+     *
+     *  The member default is false. utils::read_inputs sets it to true for
+     *  turbines using the ActSrcDisk source (and false for line turbines,
+     *  which ignore it) before reading ``tangential_correction`` from the
+     *  input file.
      */
     bool tangential_correction{false};
+
+    /** Re-point the radial force component during disk projection
+     *
+     *  Same mechanism as tangential_correction, for the in-plane radial
+     *  part of the node force. A cell at azimuth theta_c receives the radial
+     *  force of a node at theta_n still expressed along e_r(theta_n), so
+     *  only cos(theta_c - theta_n) of it points along the cell's e_r and
+     *  sin(theta_c - theta_n) of it acts along -/+e_theta of the cell. With
+     *  the 2*pi/num_blades hat in azimuth the deposited radial force is only
+     *  2*(1 - cos T)/T^2 (T = 2*pi/num_blades) times the node radial force,
+     *  i.e. 27/(4*pi^2) = 0.6839 times for three blades, and the spurious
+     *  azimuthal parts of the two sides cancel only in the integral, not
+     *  locally.
+     *
+     *  When true, the radial component of the node force is rotated to e_r
+     *  of the receiving cell before deposition. With both corrections on,
+     *  the in-plane force is rigidly rotated about the rotor axis by the
+     *  azimuth offset between cell and node; the axial component is never
+     *  changed. Cells or nodes on the rotor axis are left uncorrected.
+     *  The azimuth-mean (0P) in-plane loads (torque, radial force) are then
+     *  deposited without azimuthal attenuation; the 1P part of the in-plane loads (net rotor side
+     *  and vertical force) is deposited with the factor 2*(1 - cos T)/T^2,
+     *  like the yaw and tilt moments of the axial force.
+     *
+     *  The member default is false; utils::read_inputs sets the default to
+     *  true for ActSrcDisk turbines, see tangential_correction.
+     */
+    bool radial_correction{false};
 
     std::vector<ComponentView> blades;
     std::vector<FLLCData> fllc;

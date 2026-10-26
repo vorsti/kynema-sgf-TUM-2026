@@ -5,6 +5,8 @@
 #include "src/wind_energy/actuator/turbine/external/turbine_external_ops.H"
 #include "AMReX_REAL.H"
 
+#include <type_traits>
+
 using namespace amrex::literals;
 
 namespace kynema_sgf::actuator::ops {
@@ -36,7 +38,8 @@ struct ReadInputsOp<TurbineKynemaFMB, SrcTrait>
             data.info().hub_height = z_values[z_values.size() - 1];
         }
 
-        read_ops<TurbineKynemaFMB::DataType>(data, pp);
+        read_ops<TurbineKynemaFMB::DataType>(
+            data, pp, std::is_same_v<SrcTrait, ActSrcDisk>);
 
         // Avoid using directly specified "modes"
         // Use a restart file if included

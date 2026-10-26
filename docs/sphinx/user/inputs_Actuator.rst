@@ -909,6 +909,48 @@ Example for ``TurbineFastLine``::
 
    This is the frontal area of the nacelle which is used to compute the force.
 
+.. input_param:: Actuator.TurbineFastLine.tangential_correction
+
+   **type:** Boolean, optional, default = true for disk (ADM) turbines
+   (``TurbineFastDisk``), false otherwise
+
+   Used only by the actuator-disk projection. Each blade node force is
+   spread over the full azimuth sector of half-width :math:`2\pi/N_b` with a
+   scalar kernel weight, so without a correction a cell at azimuth
+   :math:`\theta_c` receives the tangential force of a node at
+   :math:`\theta_n` still pointing along :math:`e_\theta(\theta_n)`. Only
+   :math:`\cos(\theta_c-\theta_n)` of it is tangential at the cell, and the
+   projected torque is only :math:`2(1-\cos T)/T^2` (:math:`T=2\pi/N_b`)
+   times the actuator torque, :math:`27/(4\pi^2)=0.684` for three blades.
+   When true, the tangential part of the node force is turned to the cell's
+   own :math:`e_\theta` before deposition. The axial component is not
+   changed. Can be set per turbine, e.g. ``Actuator.T0.tangential_correction
+   = false``.
+
+.. input_param:: Actuator.TurbineFastLine.radial_correction
+
+   **type:** Boolean, optional, default = true for disk (ADM) turbines
+   (``TurbineFastDisk``), false otherwise
+
+   Same as :input_param:`Actuator.TurbineFastLine.tangential_correction` for
+   the in-plane radial component: when true, the radial part of each node
+   force is turned to the receiving cell's :math:`e_r`. Without it, the
+   deposited radial force is only the same fraction of the node radial force
+   and the off-azimuth cells receive a spurious azimuthal component
+   :math:`\mp\sin(\theta_c-\theta_n)` that cancels only in the integral.
+   With both corrections on, the in-plane node force is rigidly rotated
+   about the rotor axis by the azimuth offset between cell and node. Cells
+   or nodes on the rotor axis are not corrected. With both on, the
+   azimuth-mean (0P) in-plane loads (torque, radial force) are deposited
+   without azimuthal attenuation, while the 1P part of the in-plane loads (net rotor side and
+   vertical force), like the yaw and tilt moments of the axial force, is
+   deposited with the factor :math:`2(1-\cos T)/T^2`. Line (ALM) turbines
+   ignore both flags; setting either to true for a line turbine only prints
+   a warning. Note: before these defaults were introduced, disk turbines
+   used neither correction. Existing disk input files now get both; set
+   ``tangential_correction = false`` and ``radial_correction = false`` to
+   reproduce the old projection.
+
 .. input_param:: Actuator.TurbineFastLine.output_frequency
 
    **type:** int, optional, default=10

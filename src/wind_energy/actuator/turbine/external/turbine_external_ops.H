@@ -14,13 +14,19 @@ using namespace kynema_sgf::actuator::external;
 
 namespace kynema_sgf::actuator::ops {
 
+/** Read the inputs shared by the external-solver turbines
+ *
+ *  \param disk_source True when the turbine uses the ActSrcDisk source;
+ *  selects the defaults of the ADM disk projection corrections.
+ */
 template <typename datatype>
-void read_ops(datatype& data, const utils::ActParser& pp)
+void read_ops(
+    datatype& data, const utils::ActParser& pp, const bool disk_source)
 {
     // Tell reading utility the name of the solver
     data.meta().solver_name = data.meta().ext_ptr->identifier();
     // Data common to any turbine actuator simulation
-    utils::read_inputs(data.meta(), data.info(), pp);
+    utils::read_inputs(data.meta(), data.info(), pp, disk_source);
 
     auto& tdata = data.meta();
 
