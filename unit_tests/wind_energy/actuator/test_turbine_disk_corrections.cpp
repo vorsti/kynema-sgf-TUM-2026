@@ -29,7 +29,9 @@
 // kernel on the same cells agrees), so the tolerances below are 2e-3 for the
 // weight-normalised ratios and 5e-3 for absolute integrals.
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <vector>
 
@@ -45,6 +47,14 @@
 using namespace amrex::literals;
 
 namespace kynema_sgf_tests {
+
+// Round-off tolerances that follow amrex::Real: per-cell direction and
+// bitwise-style checks (2.2e-12 in double, 1.2e-3 in single precision) and
+// domain sums over all cells (1e-10 in double, 1.2e-2 in single precision)
+constexpr amrex::Real corr_round_tol =
+    std::numeric_limits<amrex::Real>::epsilon() * 1.0e4_rt;
+const amrex::Real corr_sum_tol = std::max(
+    1.0e-10_rt, std::numeric_limits<amrex::Real>::epsilon() * 1.0e5_rt);
 
 // Named (not anonymous) namespace with a file-specific name: the device
 // kernels of the source op are instantiated with these types (nvcc requires
@@ -484,15 +494,15 @@ void corr_check_frame(
             const amrex::Real th = corr_azimuth(ax, c.cc);
             err_t = amrex::max(err_t, std::abs(c.f & corr_et(ax, th)));
             err_n = amrex::max(err_n, std::abs(c.f & ax.nhat));
-            if ((c.f & corr_er(ax, th)) < -1.0e-12_rt * fmax) {
+            if ((c.f & corr_er(ax, th)) < -corr_round_tol * fmax) {
                 ++nneg;
             }
         }
         amrex::ParallelDescriptor::ReduceRealMax(err_t);
         amrex::ParallelDescriptor::ReduceRealMax(err_n);
         amrex::ParallelDescriptor::ReduceIntSum(nneg);
-        EXPECT_LT(err_t, 1.0e-12_rt * fmax) << tag;
-        EXPECT_LT(err_n, 1.0e-12_rt * fmax) << tag;
+        EXPECT_LT(err_t, corr_round_tol * fmax) << tag;
+        EXPECT_LT(err_n, corr_round_tol * fmax) << tag;
         EXPECT_EQ(nneg, 0) << tag;
     }
 
@@ -509,7 +519,7 @@ void corr_check_frame(
             EXPECT_LT(
                 corr_max_direction_error(
                     cells, w, ax, fnode, 0.0_rt, tcorr, rcorr),
-                1.0e-12_rt)
+                corr_round_tol)
                 << tag << ": tangential " << tcorr << " radial " << rcorr;
             // Axial component unchanged up to rounding (nhat is not exactly
             // representable, so not bitwise here)
@@ -520,7 +530,7 @@ void corr_check_frame(
                     std::abs((cells[n].f & ax.nhat) - (none[n].f & ax.nhat)));
             }
             amrex::ParallelDescriptor::ReduceRealMax(err_ax);
-            EXPECT_LT(err_ax, 1.0e-12_rt * fmax)
+            EXPECT_LT(err_ax, corr_round_tol * fmax)
                 << tag << ": tangential " << tcorr << " radial " << rcorr;
         }
     }
@@ -572,8 +582,8 @@ protected:
 // total weight wsum. On this grid the uncorrected ratios are 0.683893 and
 // 0.560485 (errors 2.5e-5 and 4e-4 against the continuous values), so 2e-3
 // is used. The corrected ratios are exact up to rounding (each cell's vector
-// is w F_r e_r,cell), hence 1e-10. The discrete total weight is 1.0007, so
-// the absolute checks rsum/F_r use 5e-3.
+// is w F_r e_r,cell), hence corr_sum_tol. The discrete total weight is
+// 1.0007, so the absolute checks rsum/F_r use 5e-3.
 TEST_F(TurbineDiskCorrectionTest, radial_force_follows_cell_radius)
 {
     namespace tc = turbine_disk_corr;
@@ -618,21 +628,22 @@ TEST_F(TurbineDiskCorrectionTest, radial_force_follows_cell_radius)
         }
 
         // Corrected: along +e_r of the cell, nothing along e_theta or nhat
-        EXPECT_NEAR(c_on.f & er_c, fmag, 1.0e-12_rt * fmag)
+        EXPECT_NEAR(c_on.f & er_c, fmag, corr_round_tol * fmag)
             << "offset " << dth_deg;
-        EXPECT_NEAR(c_on.f & et_c, 0.0_rt, 1.0e-12_rt * fmag)
+        EXPECT_NEAR(c_on.f & et_c, 0.0_rt, corr_round_tol * fmag)
             << "offset " << dth_deg;
-        EXPECT_NEAR(c_on.f & ax.nhat, 0.0_rt, 1.0e-12_rt * fmag)
+        EXPECT_NEAR(c_on.f & ax.nhat, 0.0_rt, corr_round_tol * fmag)
             << "offset " << dth_deg;
 
         // Uncorrected: same magnitude (same weight), but still along the
         // node's e_r: e_r(theta_n).e_r(theta_c) = cos(dtheta),
         // e_r(theta_n).e_theta(theta_c) = -sin(dtheta)
         const amrex::Real dth = th_c - theta_n;
-        EXPECT_NEAR(tc::vs::mag(c_off.f), fmag, 1.0e-12_rt * fmag);
-        EXPECT_NEAR(c_off.f & er_c, fmag * std::cos(dth), 1.0e-12_rt * fmag)
+        EXPECT_NEAR(tc::vs::mag(c_off.f), fmag, corr_round_tol * fmag);
+        EXPECT_NEAR(c_off.f & er_c, fmag * std::cos(dth), corr_round_tol * fmag)
             << "offset " << dth_deg;
-        EXPECT_NEAR(c_off.f & et_c, -fmag * std::sin(dth), 1.0e-12_rt * fmag)
+        EXPECT_NEAR(
+            c_off.f & et_c, -fmag * std::sin(dth), corr_round_tol * fmag)
             << "offset " << dth_deg;
     }
 
@@ -647,8 +658,8 @@ TEST_F(TurbineDiskCorrectionTest, radial_force_follows_cell_radius)
     const auto int_on = tc::corr_integrate(on, w, ax, vol);
     const auto int_off = tc::corr_integrate(off, w, ax, vol);
 
-    EXPECT_NEAR(int_on.rsum / (fr * int_on.wsum), 1.0_rt, 1.0e-10_rt);
-    EXPECT_NEAR(int_on.tsum / (fr * int_on.wsum), 0.0_rt, 1.0e-10_rt);
+    EXPECT_NEAR(int_on.rsum / (fr * int_on.wsum), 1.0_rt, corr_sum_tol);
+    EXPECT_NEAR(int_on.tsum / (fr * int_on.wsum), 0.0_rt, corr_sum_tol);
     EXPECT_NEAR(int_off.rsum / (fr * int_off.wsum), cos_avg, 2.0e-3_rt);
     EXPECT_NEAR(int_off.tsum / (fr * int_off.wsum), abs_sin_avg, 2.0e-3_rt);
 
@@ -714,7 +725,7 @@ TEST_F(TurbineDiskCorrectionTest, radial_off_reproduces_fixed_vector)
     const auto gen = tc::corr_spread_and_gather(data, src, false, false);
     EXPECT_LT(
         tc::corr_max_direction_error(gen, w, ax, fnode, 0.0_rt, false, false),
-        1.0e-12_rt);
+        corr_round_tol);
 }
 
 // (c) + (d) General node force, all four flag combinations on an unyawed
@@ -747,7 +758,7 @@ TEST_F(TurbineDiskCorrectionTest, both_corrections_rotate_inplane_force)
             EXPECT_LT(
                 tc::corr_max_direction_error(
                     cells, w, ax, fnode, 0.0_rt, tcorr, rcorr),
-                1.0e-12_rt)
+                corr_round_tol)
                 << "tangential " << tcorr << " radial " << rcorr;
             ASSERT_EQ(cells.size(), none.size());
             int naxial_diff = 0;
@@ -768,7 +779,7 @@ TEST_F(TurbineDiskCorrectionTest, both_corrections_rotate_inplane_force)
     int nmag = 0;
     for (std::size_t n = 0; n < both.size(); ++n) {
         if (std::abs(tc::vs::mag(both[n].f) - tc::vs::mag(none[n].f)) >
-            1.0e-12_rt * fmax) {
+            corr_round_tol * fmax) {
             ++nmag;
         }
     }
@@ -834,18 +845,18 @@ TEST_F(TurbineDiskCorrectionTest, integral_loads)
                 // Fixed vector: net in-plane force exactly wsum F_inplane
                 EXPECT_LT(
                     tc::vs::mag(in.fin - (fin_node * in.wsum)),
-                    1.0e-12_rt * tc::vs::mag(fin_node));
+                    corr_round_tol * tc::vs::mag(fin_node));
             }
             // Thrust independent of the flags, and equal to F_n wsum
-            EXPECT_NEAR(in.nsum, ref.nsum, 1.0e-12_rt * std::abs(ref.nsum))
+            EXPECT_NEAR(in.nsum, ref.nsum, corr_round_tol * std::abs(ref.nsum))
                 << tag;
-            EXPECT_NEAR(in.nsum, fn * in.wsum, 1.0e-12_rt * std::abs(fn))
+            EXPECT_NEAR(in.nsum, fn * in.wsum, corr_round_tol * std::abs(fn))
                 << tag;
 
             const amrex::Real torque_exact = ft * in.wrsum;
             if (tcorr) {
                 EXPECT_NEAR(
-                    in.torque, torque_exact, 1.0e-10_rt * std::abs(ft * R))
+                    in.torque, torque_exact, corr_sum_tol * std::abs(ft * R))
                     << tag;
             } else {
                 EXPECT_NEAR(in.torque / torque_exact, cos_avg, 2.0e-3_rt)
@@ -902,7 +913,7 @@ TEST_F(TurbineDiskCorrectionTest, three_blades_balanced)
 
     EXPECT_LT(tc::vs::mag(in.fin), 5.0e-3_rt * fin_mag);
     EXPECT_NEAR(
-        in.torque, ft * in.wrsum, 1.0e-10_rt * std::abs(3.0_rt * ft * R));
+        in.torque, ft * in.wrsum, corr_sum_tol * std::abs(3.0_rt * ft * R));
     EXPECT_NEAR(
         in.torque / (3.0_rt * ft * R), 1.0_rt + (dR * dR / (6.0_rt * R * R)),
         5.0e-3_rt);
