@@ -51,6 +51,21 @@ void copy_filename(const std::string& inp, char* out)
 template <>
 ExtTurbIface<FastTurbine, FastSolverData>::~ExtTurbIface()
 {
+    // End every turbine that completed Solution0 so OpenFAST closes its
+    // output files and writes the summary. Without FAST_End the files are
+    // never closed, and Fortran runtimes that do not flush units at program
+    // exit (Intel ifx) lose the last buffered output records. The turbine
+    // data is owned by the physics manager, which CFDSim destroys after the
+    // external solver manager, so the pointers are still valid here.
+    if (m_is_initialized) {
+        for (auto* fi : m_turbine_data) {
+            if ((fi != nullptr) && !fi->is_solution0) {
+                bool stop_the_program = false;
+                FAST_End(&fi->tid_local, &stop_the_program);
+            }
+        }
+    }
+
     int ierr = ErrID_None;
     amrex::Array<char, fast_strlen()> err_msg;
     FAST_DeallocateTurbines(&ierr, err_msg.begin());

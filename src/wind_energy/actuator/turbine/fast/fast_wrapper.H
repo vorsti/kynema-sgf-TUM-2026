@@ -30,6 +30,7 @@ void sgf_fast_output_redirect(char* /*unused*/) {}
 void FAST_AllocateTurbines(int* /*unused*/, int* /*unused*/, char* /*unused*/)
 {}
 void FAST_DeallocateTurbines(int* /*unused*/, char* /*unused*/) {}
+void FAST_End(int* /*unused*/, bool* /*unused*/) {}
 
 void FAST_CreateCheckpoint(
     int* /*unused*/, char* /*unused*/, int* /*unused*/, char* /*unused*/)
