@@ -74,7 +74,7 @@ void initialize_levelset(
     });
 }
 
-void initialize_volume_fractions(
+void initialize_volume_fractions_vof_tools(
     const amrex::Box& bx, const amrex::Array4<amrex::Real>& vof_arr)
 {
     // grow the box by 1 so that x,y,z go out of bounds and min(max()) corrects
@@ -111,12 +111,12 @@ void init_lvs(
     });
 }
 
-void init_vof(kynema_sgf::Field& vof)
+void init_vof_vof_tools(kynema_sgf::Field& vof)
 {
     run_algorithm(vof, [&](const int lev, const amrex::MFIter& mfi) {
         auto vof_arr = vof(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_volume_fractions(bx, vof_arr);
+        initialize_volume_fractions_vof_tools(bx, vof_arr);
     });
 }
 
@@ -281,7 +281,7 @@ TEST_F(VOFToolTest, interface_band)
     auto& unity = repo.declare_field("unity", ncomp, nghost);
     unity.setVal(1.0_rt);
 
-    init_vof(vof);
+    init_vof_vof_tools(vof);
     amrex::Real error_total = interface_band_test_impl(vof);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_EQ(error_total, 0.0_rt);
@@ -348,7 +348,7 @@ TEST_F(VOFToolTest, replace_masked_vof)
     // Use as if entire domain is from nalu
     iblank.setVal(-1);
     // Initialize vof
-    init_vof(vof_new);
+    init_vof_vof_tools(vof_new);
     // Initialize other field (working copy of vof)
     vof_mod.setVal(100.0_rt);
     // Replace masked vof values with new ones

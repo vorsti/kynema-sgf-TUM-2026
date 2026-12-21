@@ -25,7 +25,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 amrex::Real
-get_val_at_kindex(kynema_sgf::Field& field, const int comp, const int kref)
+get_val_at_kindex_abl_bc(kynema_sgf::Field& field, const int comp, const int kref)
 {
     const int lev = 0;
     amrex::Real error_total = 0;
@@ -50,7 +50,7 @@ get_val_at_kindex(kynema_sgf::Field& field, const int comp, const int kref)
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     return error_total;
 }
-void init_velocity(kynema_sgf::Field& fld, amrex::Real vval, int dir)
+void init_velocity_abl_bc(kynema_sgf::Field& fld, amrex::Real vval, int dir)
 {
     const int nlevels = fld.repo().num_active_levels();
 
@@ -119,7 +119,7 @@ TEST_F(ABLMeshTest, abl_local_wall_model)
 
     // Specify velocity as uniform in x direction
     auto& velocity = sim().repo().get_field("velocity");
-    init_velocity(velocity, vval, dir);
+    init_velocity_abl_bc(velocity, vval, dir);
     // Specify density as unity
     auto& density = sim().repo().get_field("density");
     density.setVal(1.0_rt);
@@ -159,7 +159,7 @@ TEST_F(ABLMeshTest, abl_local_wall_model)
     icns_eq.compute_predictor_rhs(DiffusionType::Explicit);
 
     // Get resulting velocity in first cell
-    const amrex::Real vbase = get_val_at_kindex(velocity, dir, 0) / 8 / 8;
+    const amrex::Real vbase = get_val_at_kindex_abl_bc(velocity, dir, 0) / 8 / 8;
 
     // Calculate expected velocity after one step
     const amrex::Real dz = sim().mesh().Geom(0).CellSizeArray()[2];
@@ -223,7 +223,7 @@ TEST_F(ABLMeshTest, abl_donelan_wall_model)
 
     // Specify velocity as uniform in x direction
     auto& velocity = sim().repo().get_field("velocity");
-    init_velocity(velocity, vval, dir);
+    init_velocity_abl_bc(velocity, vval, dir);
     // Specify density as unity
     auto& density = sim().repo().get_field("density");
     density.setVal(1.0_rt);
@@ -263,7 +263,7 @@ TEST_F(ABLMeshTest, abl_donelan_wall_model)
     icns_eq.compute_predictor_rhs(DiffusionType::Explicit);
 
     // Get resulting velocity in first cell
-    const amrex::Real vbase = get_val_at_kindex(velocity, dir, 0) / 8 / 8;
+    const amrex::Real vbase = get_val_at_kindex_abl_bc(velocity, dir, 0) / 8 / 8;
 
     // Calculate expected velocity after one step
     const amrex::Real dz = sim().mesh().Geom(0).CellSizeArray()[2];

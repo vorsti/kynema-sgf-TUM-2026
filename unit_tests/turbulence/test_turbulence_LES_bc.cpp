@@ -10,7 +10,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-amrex::Real get_val_at_kindex(
+amrex::Real get_val_at_kindex_turbulence_LES_bc(
     kynema_sgf::Field& field,
     kynema_sgf::Field& divisor,
     const int comp,
@@ -40,7 +40,7 @@ amrex::Real get_val_at_kindex(
     return error_total;
 }
 
-void init_field3(kynema_sgf::Field& fld, amrex::Real srate)
+void init_field3_turbulence_LES_bc(kynema_sgf::Field& fld, amrex::Real srate)
 {
     const auto& mesh = fld.repo().mesh();
     const int nlevels = fld.repo().num_active_levels();
@@ -65,7 +65,7 @@ void init_field3(kynema_sgf::Field& fld, amrex::Real srate)
     amrex::Gpu::streamSynchronize();
 }
 
-void init_field1(kynema_sgf::Field& fld, amrex::Real tgrad)
+void init_field1_turbulence_LES_bc(kynema_sgf::Field& fld, amrex::Real tgrad)
 {
     const auto& mesh = fld.repo().mesh();
     const int nlevels = fld.repo().num_active_levels();
@@ -169,13 +169,13 @@ protected:
         auto& tmodel = sim().turbulence_model();
         // Set up velocity field with constant strainrate
         auto& vel = sim().repo().get_field("velocity");
-        init_field3(vel, m_srate);
+        init_field3_turbulence_LES_bc(vel, m_srate);
         // Set up uniform unity density field
         auto& dens = sim().repo().get_field("density");
         dens.setVal(m_rho0);
         // Set up temperature field with constant gradient in z
         auto& temp = sim().repo().get_field("temperature");
-        init_field1(temp, m_Tgz);
+        init_field1_turbulence_LES_bc(temp, m_Tgz);
         // Give values to tlscale and tke arrays
         auto& tlscale = sim().repo().get_field("turb_lscale");
         tlscale.setVal(m_tlscale_val);
@@ -244,7 +244,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_noslip)
 
     // Check for constant value in bulk
     auto shear_bulk =
-        get_val_at_kindex(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
     EXPECT_NEAR(shear_bulk, m_srate, m_tol);
 
     // Velocity gradients assumed in setup (init_field3)
@@ -261,7 +261,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_noslip)
         (2.0_rt * uz_wallcell * uz_wallcell));
     // Check for different value just above wall due to BC
     auto shear_wall =
-        get_val_at_kindex(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
     // Check that the result is not equal to the naive value
     EXPECT_GT(std::abs(shear_wall - s_naive), m_tol);
     // Answer that accounts for location of wall at cell face
@@ -292,12 +292,12 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_slip)
 
     // Check for constant value in bulk
     auto shear_bulk =
-        get_val_at_kindex(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
     EXPECT_NEAR(shear_bulk, m_srate, m_tol);
 
     // Check for different value just above wall due to BC
     auto shear_wall =
-        get_val_at_kindex(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
     // Answer that accounts for slip_wall BC
     // (tangential extrapolation, dirichlet normal)
     const amrex::Real uz_bulk = m_srate / 2.0_rt;
@@ -340,14 +340,14 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_wallmodel)
 
     // Check for constant value in bulk
     auto shear_bulk =
-        get_val_at_kindex(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
     EXPECT_NEAR(shear_bulk, m_srate, m_tol);
 
     // Velocity gradients assumed in setup (init_field3)
     const amrex::Real uz_bulk = m_srate / 2.0_rt;
     // Get value just above wall due to BC
     auto shear_wall =
-        get_val_at_kindex(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
     // (tangential extrapolation, dirichlet normal)
     const amrex::Real wz_wall =
         ((((uz_bulk * 1.5_rt * m_dz) + 2.0_rt) / 3.0_rt) +
@@ -389,7 +389,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_wallmodel_failnofillpatch)
 
     // Check for constant value in bulk
     auto shear_bulk =
-        get_val_at_kindex(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
     EXPECT_NEAR(shear_bulk, m_srate, m_tol);
 
     // Velocity gradients assumed in setup (init_field3)
@@ -397,7 +397,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_wallmodel_failnofillpatch)
 
     // Get value just above wall due to BC
     auto shear_wall =
-        get_val_at_kindex(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
     // (tangential extrapolation, dirichlet normal)
     const amrex::Real wz_wall =
         ((((uz_bulk * 1.5_rt * m_dz) + 2.0_rt) / 3.0_rt) +
@@ -449,7 +449,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_zerogradient)
 
     // Check for constant value in bulk
     auto shear_bulk =
-        get_val_at_kindex(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
     EXPECT_NEAR(shear_bulk, m_srate, m_tol);
 
     // Velocity gradients assumed in setup (init_field3)
@@ -459,7 +459,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_zerogradient)
     const amrex::Real s_naive = m_srate;
     // Check for different value just above wall due to BC
     auto shear_wall =
-        get_val_at_kindex(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
     // Check that the result is not equal to the naive value
     EXPECT_GT(std::abs(shear_wall - s_naive), m_tol);
     // Answer that accounts for BC (Neumann)
@@ -492,7 +492,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_symmetricwall)
 
     // Check for constant value in bulk
     auto shear_bulk =
-        get_val_at_kindex(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 1) / 10.0_rt / 20.0_rt;
     EXPECT_NEAR(shear_bulk, m_srate, m_tol);
 
     // Velocity gradients assumed in setup (init_field3)
@@ -502,7 +502,7 @@ TEST_F(TurbLESTestBC, test_1eqKsgs_symmetricwall)
     const amrex::Real s_naive = m_srate;
     // Check for different value just above wall due to BC
     auto shear_wall =
-        get_val_at_kindex(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
+        get_val_at_kindex_turbulence_LES_bc(shear_prod, muturb, 0, 0) / 10.0_rt / 20.0_rt;
     // Check that the result is not equal to the naive value
     EXPECT_GT(std::abs(shear_wall - s_naive), m_tol);
     // Answer that accounts for BC (Neumann)

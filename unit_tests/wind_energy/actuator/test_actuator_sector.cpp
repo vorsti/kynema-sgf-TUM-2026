@@ -101,7 +101,7 @@ protected:
     const std::string m_afname = "sector_airfoil.txt";
 };
 
-void write_airfoil_file(const std::string& fname)
+void write_airfoil_file_actuator_sector(const std::string& fname)
 {
     std::ofstream os(fname);
     os << "! OpenFAST-style test polar\n";
@@ -123,10 +123,10 @@ void remove_file(const std::string& fname)
     }
 }
 
-class ActPhysicsTest : public ::kynema_sgf::actuator::Actuator
+class ActPhysicsTestSector : public ::kynema_sgf::actuator::Actuator
 {
 public:
-    explicit ActPhysicsTest(::kynema_sgf::CFDSim& sim)
+    explicit ActPhysicsTestSector(::kynema_sgf::CFDSim& sim)
         : ::kynema_sgf::actuator::Actuator(sim)
     {}
 
@@ -138,7 +138,7 @@ protected:
 
 TEST_F(ActuatorSectorTest, act_model_init)
 {
-    write_airfoil_file(m_afname);
+    write_airfoil_file_actuator_sector(m_afname);
     initialize_domain();
     populate_actuator_inputs();
 
@@ -168,11 +168,11 @@ TEST_F(ActuatorSectorTest, act_model_init)
 
 TEST_F(ActuatorSectorTest, actuator_lifecycle)
 {
-    write_airfoil_file(m_afname);
+    write_airfoil_file_actuator_sector(m_afname);
     initialize_domain();
     populate_actuator_inputs();
 
-    ActPhysicsTest act(sim());
+    ActPhysicsTestSector act(sim());
     act.pre_init_actions();
     act.post_init_actions();
     act.pre_advance_work();
@@ -182,7 +182,7 @@ TEST_F(ActuatorSectorTest, actuator_lifecycle)
 
 TEST_F(ActuatorSectorTest, fixed_epsilon_input)
 {
-    write_airfoil_file(m_afname);
+    write_airfoil_file_actuator_sector(m_afname);
     initialize_domain();
     populate_actuator_inputs(true, 0.004_rt, false);
 
@@ -207,7 +207,7 @@ TEST_F(ActuatorSectorTest, fixed_epsilon_input)
 
 TEST_F(ActuatorSectorTest, epsilon_chord_uses_minimum)
 {
-    write_airfoil_file(m_afname);
+    write_airfoil_file_actuator_sector(m_afname);
     initialize_domain();
     populate_actuator_inputs(false, 0.0_rt, true, 0.25_rt, 0.004_rt);
 

@@ -11,7 +11,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_field3(kynema_sgf::Field& fld, amrex::Real srate)
+void init_field3_turbulence_LES(kynema_sgf::Field& fld, amrex::Real srate)
 {
     const auto& mesh = fld.repo().mesh();
     const int nlevels = fld.repo().num_active_levels();
@@ -97,7 +97,7 @@ void init_field_incomp(kynema_sgf::Field& fld, amrex::Real scale)
     amrex::Gpu::streamSynchronize();
 }
 
-void init_field1(kynema_sgf::Field& fld, amrex::Real tgrad)
+void init_field1_turbulence_LES(kynema_sgf::Field& fld, amrex::Real tgrad)
 {
     const auto& mesh = fld.repo().mesh();
     const int nlevels = fld.repo().num_active_levels();
@@ -198,7 +198,7 @@ TEST_F(TurbLESTest, test_smag_setup_calc)
 
     // Set up velocity field with constant strainrate
     auto& vel = sim().repo().get_field("velocity");
-    init_field3(vel, srate);
+    init_field3_turbulence_LES(vel, srate);
     // Set up uniform unity density field
     auto& dens = sim().repo().get_field("density");
     dens.setVal(rho0);
@@ -307,13 +307,13 @@ TEST_F(TurbLESTest, test_1eqKsgs_setup_calc)
     const amrex::Real tke_val = 0.1_rt;
     // Set up velocity field with constant strainrate
     auto& vel = sim().repo().get_field("velocity");
-    init_field3(vel, srate);
+    init_field3_turbulence_LES(vel, srate);
     // Set up uniform unity density field
     auto& dens = sim().repo().get_field("density");
     dens.setVal(rho0);
     // Set up temperature field with constant gradient in z
     auto& temp = sim().repo().get_field("temperature");
-    init_field1(temp, Tgz);
+    init_field1_turbulence_LES(temp, Tgz);
     // Give values to tlscale and tke arrays
     auto& tlscale = sim().repo().get_field("turb_lscale");
     tlscale.setVal(tlscale_val);
@@ -411,7 +411,7 @@ TEST_F(TurbLESTest, test_AMD_setup_calc)
     dens.setVal(rho0);
     // Set up temperature field with constant gradient in z
     auto& temp = sim().repo().get_field("temperature");
-    init_field1(temp, Tgz);
+    init_field1_turbulence_LES(temp, Tgz);
 
     // Update turbulent viscosity directly
     tmodel.update_turbulent_viscosity(
@@ -583,7 +583,7 @@ TEST_F(TurbLESTest, test_kosovic_setup_calc)
 
     // Set up velocity field with constant strainrate
     auto& vel = sim().repo().get_field("velocity");
-    init_field3(vel, srate);
+    init_field3_turbulence_LES(vel, srate);
     // Set up uniform unity density field
     auto& dens = sim().repo().get_field("density");
     dens.setVal(rho0);

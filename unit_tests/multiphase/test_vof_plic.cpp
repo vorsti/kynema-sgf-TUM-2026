@@ -35,7 +35,7 @@ protected:
 
 namespace {
 
-void initialize_volume_fractions(
+void initialize_volume_fractions_vof_plic(
     const int dir,
     const amrex::Box& bx,
     const amrex::Array4<amrex::Real>& vof_arr)
@@ -58,12 +58,12 @@ void initialize_volume_fractions(
     });
 }
 
-void init_vof(kynema_sgf::Field& vof, const int dir)
+void init_vof_vof_plic(kynema_sgf::Field& vof, const int dir)
 {
     run_algorithm(vof, [&](const int lev, const amrex::MFIter& mfi) {
         auto vof_arr = vof(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_volume_fractions(dir, bx, vof_arr);
+        initialize_volume_fractions_vof_plic(dir, bx, vof_arr);
     });
 }
 
@@ -100,7 +100,7 @@ void init_vof_h(
     });
 }
 
-void initialize_volume_fractions(
+void initialize_volume_fractions_vof_plic(
     const amrex::Box& bx, const amrex::Array4<amrex::Real>& vof_arr)
 {
     amrex::ParallelFor(grow(bx, 1), [=] AMREX_GPU_DEVICE(int i, int j, int k) {
@@ -114,12 +114,12 @@ void initialize_volume_fractions(
     });
 }
 
-void init_vof(kynema_sgf::Field& vof)
+void init_vof_vof_plic(kynema_sgf::Field& vof)
 {
     run_algorithm(vof, [&](const int lev, const amrex::MFIter& mfi) {
         auto vof_arr = vof(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_volume_fractions(bx, vof_arr);
+        initialize_volume_fractions_vof_plic(bx, vof_arr);
     });
 }
 
@@ -521,17 +521,17 @@ TEST_F(VOFOpTest, interface_normal)
 
     amrex::Real error_total = 0.0_rt;
     // constant in x
-    init_vof(vof, 0);
+    init_vof_vof_plic(vof, 0);
     error_total = normal_vector_test_impl(vof, 0);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
     // constant in y
-    init_vof(vof, 1);
+    init_vof_vof_plic(vof, 1);
     error_total = normal_vector_test_impl(vof, 1);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
     // constant in z
-    init_vof(vof, 2);
+    init_vof_vof_plic(vof, 2);
     error_total = normal_vector_test_impl(vof, 2);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
@@ -560,17 +560,17 @@ TEST_F(VOFOpTest, interface_plane)
     /* -- Diagonal plane, 2D orientation -- */
     amrex::Real error_total = 0.0_rt;
     // constant in x
-    init_vof(vof, 0);
+    init_vof_vof_plic(vof, 0);
     error_total = fit_plane_test_impl(vof, 0);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
     // constant in y
-    init_vof(vof, 1);
+    init_vof_vof_plic(vof, 1);
     error_total = fit_plane_test_impl(vof, 1);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
     // constant in z
-    init_vof(vof, 2);
+    init_vof_vof_plic(vof, 2);
     error_total = fit_plane_test_impl(vof, 2);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
@@ -627,19 +627,19 @@ TEST_F(VOFOpTest, interface_normal_neumann)
     // Check agreement / disagreement with ordinary calculation
     amrex::Real error_total = 0.0_rt;
     // iblank constant in x, vof varies in every direction
-    init_vof(vof);
+    init_vof_vof_plic(vof);
     init_iblank(iblank, 0);
     error_total = normal_vector_neumann_test_impl(vof, iblank);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
     // iblank constant in y, vof varies in every direction
-    init_vof(vof);
+    init_vof_vof_plic(vof);
     init_iblank(iblank, 1);
     error_total = normal_vector_neumann_test_impl(vof, iblank);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     EXPECT_NEAR(error_total, 0.0_rt, tol);
     // iblank constant in z, vof varies in every direction
-    init_vof(vof);
+    init_vof_vof_plic(vof);
     init_iblank(iblank, 2);
     error_total = normal_vector_neumann_test_impl(vof, iblank);
     amrex::ParallelDescriptor::ReduceRealSum(error_total);

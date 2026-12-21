@@ -11,7 +11,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_field3(
+void init_field3_momflux(
     kynema_sgf::Field& fld,
     const amrex::Real in0,
     const amrex::Real in1,
@@ -31,7 +31,7 @@ void init_field3(
     amrex::Gpu::streamSynchronize();
 }
 
-void initialize_volume_fractions(
+void initialize_volume_fractions_momflux(
     const int dir,
     const amrex::Box& bx,
     const amrex::Array4<amrex::Real>& vof_arr)
@@ -48,7 +48,7 @@ void initialize_volume_fractions(
     // Left half is liquid, right half is gas
 }
 
-void get_accuracy(
+void get_accuracy_momflux(
     amrex::Array4<amrex::Real>& err_arr,
     const int dir,
     const amrex::Real rho1,
@@ -189,14 +189,14 @@ protected:
         amrex::GpuArray<amrex::Real, 3> varr = {0};
         varr[dir] = m_vel;
         auto& velocity = mom_eqn.fields().field;
-        init_field3(velocity, varr[0], varr[1], varr[2]);
+        init_field3_momflux(velocity, varr[0], varr[1], varr[2]);
 
         // Initialize volume fraction field
         auto& vof = repo.get_field("vof");
         run_algorithm(vof, [&](const int lev, const amrex::MFIter& mfi) {
             auto vof_arr = vof(lev).array(mfi);
             const auto& bx = mfi.validbox();
-            initialize_volume_fractions(dir, bx, vof_arr);
+            initialize_volume_fractions_momflux(dir, bx, vof_arr);
         });
         // Populate boundary cells
         vof.fillpatch(0.0_rt);
@@ -268,7 +268,7 @@ protected:
             const auto& dqdt = conv_term(lev).const_array(mfi);
             // Populate error scratch field
             auto error = error_fld(lev).array(mfi);
-            get_accuracy(
+            get_accuracy_momflux(
                 error, dir, m_rho1, m_rho2, m_vel, dx, problo, varr, bx, um, vm,
                 wm, rf, vel, dqdt);
         });

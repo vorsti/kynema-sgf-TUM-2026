@@ -19,7 +19,7 @@ using namespace amrex::literals;
 namespace kynema_sgf_tests {
 
 namespace {
-amrex::Real get_val_at_height(
+amrex::Real get_val_at_height_abloffshore_src(
     kynema_sgf::Field& field,
     const int lev,
     const int comp,
@@ -50,7 +50,7 @@ amrex::Real get_val_at_height(
     amrex::ParallelDescriptor::ReduceRealSum(error_total);
     return error_total;
 }
-void init_abl_temperature_field(
+void init_abl_temperature_field_abloffshore_src(
     const amrex::Geometry& geom,
     const amrex::Box& bx,
     const amrex::Array4<amrex::Real>& trac,
@@ -187,13 +187,13 @@ TEST_F(ABLOffshoreMeshTest, abl_forcing)
         const int ny = 8;
         for (int n = 0; n < 5; ++n) {
             src_x_vals[n] =
-                get_val_at_height(src_term, 0, 0, ploz, dz, test_heights[n]) /
+                get_val_at_height_abloffshore_src(src_term, 0, 0, ploz, dz, test_heights[n]) /
                 nx / ny;
             src_y_vals[n] =
-                get_val_at_height(src_term, 0, 1, ploz, dz, test_heights[n]) /
+                get_val_at_height_abloffshore_src(src_term, 0, 1, ploz, dz, test_heights[n]) /
                 nx / ny;
             src_z_vals[n] =
-                get_val_at_height(src_term, 0, 2, ploz, dz, test_heights[n]) /
+                get_val_at_height_abloffshore_src(src_term, 0, 2, ploz, dz, test_heights[n]) /
                 nx / ny;
         }
 
@@ -287,13 +287,13 @@ TEST_F(ABLOffshoreMeshTest, geostrophic_forcing)
     const int ny = 8;
     for (int n = 0; n < 5; ++n) {
         src_x_vals[n] =
-            get_val_at_height(src_term, 0, 0, ploz, dz, test_heights[n]) / nx /
+            get_val_at_height_abloffshore_src(src_term, 0, 0, ploz, dz, test_heights[n]) / nx /
             ny;
         src_y_vals[n] =
-            get_val_at_height(src_term, 0, 1, ploz, dz, test_heights[n]) / nx /
+            get_val_at_height_abloffshore_src(src_term, 0, 1, ploz, dz, test_heights[n]) / nx /
             ny;
         src_z_vals[n] =
-            get_val_at_height(src_term, 0, 2, ploz, dz, test_heights[n]) / nx /
+            get_val_at_height_abloffshore_src(src_term, 0, 2, ploz, dz, test_heights[n]) / nx /
             ny;
     }
 
@@ -338,7 +338,7 @@ TEST_F(ABLOffshoreMeshTest, boussinesq)
     run_algorithm(temperature, [&](const int lev, const amrex::MFIter& mfi) {
         const auto bx = mfi.validbox();
         const auto& temp_arr = temperature(lev).array(mfi);
-        init_abl_temperature_field(geom[lev], bx, temp_arr, btm_temp_ht);
+        init_abl_temperature_field_abloffshore_src(geom[lev], bx, temp_arr, btm_temp_ht);
         const auto& vof_arr = volume_fraction(lev).array(mfi);
         init_vof_field(geom[lev], bx, vof_arr, waterlev);
     });
@@ -369,7 +369,7 @@ TEST_F(ABLOffshoreMeshTest, boussinesq)
     const int nx = 8;
     const int ny = 8;
     amrex::Real src_z_val =
-        get_val_at_height(
+        get_val_at_height_abloffshore_src(
             src_term, 0, 0, ploz, dz, 0.5_rt * (waterlev + btm_temp_ht)) /
         nx / ny;
     // Check src value against expectations

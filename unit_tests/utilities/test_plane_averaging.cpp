@@ -69,7 +69,7 @@ TEST_F(PlaneAveragingTest, test_constant)
 
 namespace {
 
-void add_linear(
+void add_linear_plane_averaging(
     int dir,
     amrex::GpuArray<amrex::Real, AMREX_SPACEDIM> a,
     const amrex::Geometry& geom,
@@ -130,7 +130,7 @@ TEST_F(PlaneAveragingTest, test_linear)
         [&](const int lev, const amrex::MFIter& mfi) {
             auto vel = velocity[lev]->array(mfi);
             const auto& bx = mfi.validbox();
-            add_linear(dir, u0, mesh().Geom(0), bx, vel);
+            add_linear_plane_averaging(dir, u0, mesh().Geom(0), bx, vel);
         });
 
     kynema_sgf::VelPlaneAveraging pa(sim(), dir, 0);
@@ -178,7 +178,7 @@ TEST_F(PlaneAveragingTest, test_linear)
 
 namespace {
 
-void add_periodic(
+void add_periodic_plane_averaging(
     int dir,
     amrex::GpuArray<amrex::Real, AMREX_SPACEDIM> a,
     const amrex::Geometry& geom,
@@ -248,7 +248,7 @@ void PlaneAveragingTest::test_dir(int dir)
             auto vel = velocity[lev]->array(mfi);
             const auto& bx = mfi.validbox();
 
-            add_periodic(dir, a, mesh().Geom(lev), bx, vel);
+            add_periodic_plane_averaging(dir, a, mesh().Geom(lev), bx, vel);
         });
 
     kynema_sgf::VelPlaneAveraging pa(sim(), dir, 0);

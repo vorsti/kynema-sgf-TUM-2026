@@ -11,7 +11,7 @@ using namespace amrex::literals;
 namespace kynema_sgf_tests {
 
 namespace {
-void init_field1(kynema_sgf::Field& fld)
+void init_field1_abl_stats(kynema_sgf::Field& fld)
 {
     const int nlevels = fld.repo().num_active_levels();
 
@@ -210,7 +210,7 @@ TEST_F(ABLMeshTest, stats_energy_budget)
     kynema_sgf::ABLStats stats(sim(), wall_func, 2, 0);
 
     // Set initial tke value and advance states
-    init_field1(tke);
+    init_field1_abl_stats(tke);
     sim().pde_manager().advance_states();
 
     // Initialize fields for tke source term

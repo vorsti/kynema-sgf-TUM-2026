@@ -10,7 +10,7 @@ using namespace amrex::literals;
 namespace kynema_sgf_tests {
 
 namespace {
-void initialize_volume_fractions(
+void initialize_volume_fractions_vof_BCs(
     const amrex::Box& bx, const amrex::Array4<amrex::Real>& vof_arr)
 {
     amrex::ParallelFor(bx, [=] AMREX_GPU_DEVICE(int i, int j, int k) {
@@ -296,7 +296,7 @@ protected:
         run_algorithm(vof, [&](const int lev, const amrex::MFIter& mfi) {
             auto vof_arr = vof(lev).array(mfi);
             const auto& bx = mfi.validbox();
-            initialize_volume_fractions(bx, vof_arr);
+            initialize_volume_fractions_vof_BCs(bx, vof_arr);
         });
 
         // Populate boundary cells

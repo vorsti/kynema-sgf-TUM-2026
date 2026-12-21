@@ -14,7 +14,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_field(kynema_sgf::Field& fld)
+void init_field_subvolume(kynema_sgf::Field& fld)
 {
     const auto& mesh = fld.repo().mesh();
     const int nlevels = fld.repo().num_active_levels();
@@ -140,7 +140,7 @@ TEST_F(SubvolumeTest, rectangular_subvolume_output)
 
     auto& repo = sim().repo();
     auto& rho = repo.declare_field("density", 1, 2);
-    init_field(rho);
+    init_field_subvolume(rho);
 
     {
         amrex::ParmParse pp("subvolume");

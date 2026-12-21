@@ -66,7 +66,7 @@ void auxiliary_fill_boundary(
     }
 }
 
-amrex::Real get_field_err(
+amrex::Real get_field_err_auxiliary_fill(
     kynema_sgf::Field& field,
     kynema_sgf::IntField& indices,
     const bool check_all_ghost,
@@ -322,7 +322,7 @@ TEST_F(AuxiliaryFillTest, velocity_cc)
 
     // Do fill and check ghost cells
     auxiliary_fill_boundary(*m_vel, *m_ind);
-    const auto err = get_field_err(*m_vel, *m_ind, false);
+    const auto err = get_field_err_auxiliary_fill(*m_vel, *m_ind, false);
     EXPECT_DOUBLE_EQ(err, 0.);
 }
 
@@ -332,15 +332,15 @@ TEST_F(AuxiliaryFillTest, velocity_face)
 
     // Do fill and check ghost cells
     auxiliary_fill_boundary(*m_umac, *m_ind, 0);
-    const auto u_err = get_field_err(*m_umac, *m_ind, true, 0);
+    const auto u_err = get_field_err_auxiliary_fill(*m_umac, *m_ind, true, 0);
     EXPECT_DOUBLE_EQ(u_err, 0.);
 
     auxiliary_fill_boundary(*m_vmac, *m_ind, 1);
-    const auto v_err = get_field_err(*m_vmac, *m_ind, true, 1);
+    const auto v_err = get_field_err_auxiliary_fill(*m_vmac, *m_ind, true, 1);
     EXPECT_DOUBLE_EQ(v_err, 0.);
 
     auxiliary_fill_boundary(*m_wmac, *m_ind, 2);
-    const auto w_err = get_field_err(*m_wmac, *m_ind, true, 2);
+    const auto w_err = get_field_err_auxiliary_fill(*m_wmac, *m_ind, true, 2);
     EXPECT_DOUBLE_EQ(w_err, 0.);
 }
 

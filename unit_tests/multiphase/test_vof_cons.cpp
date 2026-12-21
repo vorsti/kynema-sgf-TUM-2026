@@ -12,7 +12,7 @@ using namespace amrex::literals;
 namespace kynema_sgf_tests {
 namespace {
 
-void initialize_volume_fractions(
+void initialize_volume_fractions_vof_cons(
     const int dir, const int nx, kynema_sgf::Field& vof)
 {
 
@@ -69,7 +69,7 @@ void initialize_adv_velocities(
     });
 }
 
-void get_accuracy(
+void get_accuracy_vof_cons(
     kynema_sgf::ScratchField& err_fld, int dir, int nx, kynema_sgf::Field& vof)
 {
     run_algorithm(vof, [&](const int lev, const amrex::MFIter& mfi) {
@@ -198,7 +198,7 @@ protected:
 
         // Initialize volume fraction field
         auto& vof = repo.get_field("vof");
-        initialize_volume_fractions(dir, m_nx, vof);
+        initialize_volume_fractions_vof_cons(dir, m_nx, vof);
         // Get multiphase object
         auto& mphase = sim().physics_manager().get<kynema_sgf::MultiPhase>();
 
@@ -249,7 +249,7 @@ protected:
                 error_fld(lev).setVal(0.0_rt);
             }
 
-            get_accuracy(error_fld, dir, m_nx, vof);
+            get_accuracy_vof_cons(error_fld, dir, m_nx, vof);
 
             // Check error in each mfab
             constexpr amrex::Real vofsol_check = 0.0_rt;

@@ -8,7 +8,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_velocity(kynema_sgf::Field& velocity)
+void init_velocity_diagnostics(kynema_sgf::Field& velocity)
 {
     const auto& mesh = velocity.repo().mesh();
     const int nlevels = velocity.repo().num_active_levels();
@@ -80,7 +80,7 @@ void init_mac_velocity(
     amrex::Gpu::streamSynchronize();
 }
 
-void init_vof(kynema_sgf::Field& vof, bool bounded)
+void init_vof_diagnostics(kynema_sgf::Field& vof, bool bounded)
 {
     const auto& mesh = vof.repo().mesh();
     const int nlevels = vof.repo().num_active_levels();
@@ -169,7 +169,7 @@ TEST_F(DiagnosticsTest, Max_Vel)
     initialize_mesh();
     auto& repo = sim().repo();
     auto& velocity = repo.declare_field("velocity", 3, 0);
-    init_velocity(velocity);
+    init_velocity_diagnostics(velocity);
 
     auto cc_results =
         kynema_sgf::diagnostics::PrintMaxVelLocations(repo, "cell-centered");
@@ -274,7 +274,7 @@ TEST_F(DiagnosticsTest, Max_Vel_MultiLevel)
 
     auto& repo = sim().repo();
     auto& velocity = repo.declare_field("velocity", 3, 0);
-    init_velocity(velocity);
+    init_velocity_diagnostics(velocity);
 
     auto cc_results =
         kynema_sgf::diagnostics::PrintMaxVelLocations(repo, "cell-centered");
@@ -379,7 +379,7 @@ TEST_F(DiagnosticsTest, Field_Extrema)
     initialize_mesh();
     auto& repo = sim().repo();
     auto& vof = repo.declare_field("vof", 1, 1);
-    init_vof(vof, false);
+    init_vof_diagnostics(vof, false);
 
     // Get max and min regardless of phase
     amrex::Real fmin{0.}, fmax{0.};
@@ -440,7 +440,7 @@ TEST_F(DiagnosticsTest, Field_Extrema)
     EXPECT_NEAR(fmax_l, gold_fmax_l, tol);
 
     // Init vof again with bounds
-    init_vof(vof, true);
+    init_vof_diagnostics(vof, true);
 
     // Get max and min with masking on bounded vof
     amrex::Real fmin_g_bounded{0.0_rt}, fmax_g_bounded{0.0_rt},

@@ -210,10 +210,10 @@ template class ::kynema_sgf::actuator::
 
 namespace kynema_sgf_tests {
 
-class ActPhysicsTest : public ::kynema_sgf::actuator::Actuator
+class ActPhysicsTestFlatPlate : public ::kynema_sgf::actuator::Actuator
 {
 public:
-    explicit ActPhysicsTest(::kynema_sgf::CFDSim& sim)
+    explicit ActPhysicsTestFlatPlate(::kynema_sgf::CFDSim& sim)
         : ::kynema_sgf::actuator::Actuator(sim)
     {}
 
@@ -286,7 +286,7 @@ TEST_F(ActFlatPlateTest, actuator_init)
         }
     }
 
-    ActPhysicsTest act(sim());
+    ActPhysicsTestFlatPlate act(sim());
     act.pre_init_actions();
     act.post_init_actions();
 }
@@ -324,7 +324,7 @@ TEST_F(ActFlatPlateTest, flat_plate_init)
         }
     }
 
-    ActPhysicsTest act(sim());
+    ActPhysicsTestFlatPlate act(sim());
     act.pre_init_actions();
     act.post_init_actions();
 }

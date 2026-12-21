@@ -42,7 +42,7 @@ struct TestProfile
     DeviceOp m_op;
 };
 
-amrex::Real get_field_err(
+amrex::Real get_field_err_field_fillpatch_ops(
     kynema_sgf::Field& field, const bool check_all_ghost, const int comp = 0)
 {
     const int lev = 0;
@@ -232,7 +232,7 @@ TEST_F(FieldFillPatchTest, dirichlet_fp)
 
     // Test fillpatch and check ghost cells
     (*m_vel).fillpatch(sim().time().current_time());
-    const auto err = get_field_err(*m_vel, true);
+    const auto err = get_field_err_field_fillpatch_ops(*m_vel, true);
     EXPECT_DOUBLE_EQ(err, 0.);
 }
 
@@ -244,7 +244,7 @@ TEST_F(FieldFillPatchTest, dirichlet_inflow)
     kynema_sgf::nodal_projection::set_inflow_velocity(
         sim().field_boundaries(), (*m_vel), 0, time().current_time(),
         (*m_vel)(0), 1);
-    const auto err = get_field_err(*m_vel, false);
+    const auto err = get_field_err_field_fillpatch_ops(*m_vel, false);
     EXPECT_DOUBLE_EQ(err, 0.);
 }
 
@@ -257,11 +257,11 @@ TEST_F(FieldFillPatchTest, dirichlet_sibling_fp)
         AMREX_D_DECL(m_umac, m_vmac, m_wmac)};
     (*m_vel).fillpatch_sibling_fields(
         time().current_time(), (*m_umac).num_grow(), mac_vel);
-    auto err = get_field_err(*m_umac, true, 0);
+    auto err = get_field_err_field_fillpatch_ops(*m_umac, true, 0);
     EXPECT_DOUBLE_EQ(err, 0.);
-    err = get_field_err(*m_vmac, true, 1);
+    err = get_field_err_field_fillpatch_ops(*m_vmac, true, 1);
     EXPECT_DOUBLE_EQ(err, 0.);
-    err = get_field_err(*m_wmac, true, 2);
+    err = get_field_err_field_fillpatch_ops(*m_wmac, true, 2);
     EXPECT_DOUBLE_EQ(err, 0.);
 }
 
@@ -273,11 +273,11 @@ TEST_F(FieldFillPatchTest, dirichlet_sibling_inflow)
     amrex::Array<amrex::MultiFab*, AMREX_SPACEDIM> mac_vel = {
         AMREX_D_DECL(&(*m_umac)(0), &(*m_vmac)(0), &(*m_wmac)(0))};
     (*m_vel).set_inflow_sibling_fields(0, time().current_time(), mac_vel);
-    auto err = get_field_err(*m_umac, false, 0);
+    auto err = get_field_err_field_fillpatch_ops(*m_umac, false, 0);
     EXPECT_DOUBLE_EQ(err, 0.);
-    err = get_field_err(*m_vmac, false, 1);
+    err = get_field_err_field_fillpatch_ops(*m_vmac, false, 1);
     EXPECT_DOUBLE_EQ(err, 0.);
-    err = get_field_err(*m_wmac, false, 2);
+    err = get_field_err_field_fillpatch_ops(*m_wmac, false, 2);
     EXPECT_DOUBLE_EQ(err, 0.);
 }
 

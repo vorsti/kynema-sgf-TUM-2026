@@ -9,7 +9,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_velocity(kynema_sgf::Field& fld)
+void init_velocity_wave_energy(kynema_sgf::Field& fld)
 {
     const int nlevels = fld.repo().num_active_levels();
 
@@ -26,7 +26,7 @@ void init_velocity(kynema_sgf::Field& fld)
     amrex::Gpu::streamSynchronize();
 }
 
-void init_vof(kynema_sgf::Field& fld)
+void init_vof_wave_energy(kynema_sgf::Field& fld)
 {
     const int nlevels = fld.repo().num_active_levels();
 
@@ -130,8 +130,8 @@ TEST_F(WaveEnergyTest, checkoutput)
     // Get fields and initialize them
     auto& vof = repo.get_field("vof");
     auto& vel = repo.get_field("velocity");
-    init_vof(vof);
-    init_velocity(vel);
+    init_vof_wave_energy(vof);
+    init_velocity_wave_energy(vel);
 
     // Initialize postprocessing tool
     WaveEnergyImpl tool(sim(), "waveenergy");

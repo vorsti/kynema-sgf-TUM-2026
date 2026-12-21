@@ -195,10 +195,10 @@ template class ::kynema_sgf::actuator::
 } // namespace kynema_sgf::actuator
 
 namespace kynema_sgf_tests {
-class ActPhysicsTest : public ::kynema_sgf::actuator::Actuator
+class ActPhysicsTestJoukowskyDisk : public ::kynema_sgf::actuator::Actuator
 {
 public:
-    explicit ActPhysicsTest(::kynema_sgf::CFDSim& sim)
+    explicit ActPhysicsTestJoukowskyDisk(::kynema_sgf::CFDSim& sim)
         : ::kynema_sgf::actuator::Actuator(sim)
     {}
 
@@ -211,7 +211,7 @@ TEST_F(ActJoukowskyTest, parsing_operations)
     initialize_domain();
     basic_disk_setup();
     add_actuators("TestJoukowskyDisk", {"D1"});
-    ActPhysicsTest act(sim());
+    ActPhysicsTestJoukowskyDisk act(sim());
     act.pre_init_actions();
 }
 
@@ -220,7 +220,7 @@ TEST_F(ActJoukowskyTest, execution)
     initialize_domain();
     basic_disk_setup();
     add_actuators("TestJoukowskyDisk", {"D1"});
-    ActPhysicsTest act(sim());
+    ActPhysicsTestJoukowskyDisk act(sim());
     act.pre_init_actions();
     act.post_init_actions();
 }

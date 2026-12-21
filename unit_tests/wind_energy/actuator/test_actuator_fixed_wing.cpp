@@ -128,7 +128,7 @@ std::stringstream generate_openfast_airfoil()
     return ss;
 }
 
-void write_airfoil_file(const std::string& fname)
+void write_airfoil_file_actuator_fixed_wing(const std::string& fname)
 {
     std::ofstream os(fname);
     os << generate_openfast_airfoil().str();
@@ -252,10 +252,10 @@ template class ::kynema_sgf::actuator::
 
 namespace kynema_sgf_tests {
 
-class ActPhysicsTest : public ::kynema_sgf::actuator::Actuator
+class ActPhysicsTestFixedWing : public ::kynema_sgf::actuator::Actuator
 {
 public:
-    explicit ActPhysicsTest(::kynema_sgf::CFDSim& sim)
+    explicit ActPhysicsTestFixedWing(::kynema_sgf::CFDSim& sim)
         : ::kynema_sgf::actuator::Actuator(sim)
     {}
 
@@ -265,10 +265,10 @@ protected:
 
 TEST_F(ActFixedWingTest, linear_motion) // pitch_table, 2D
 {
-    write_airfoil_file(m_afname);
+    write_airfoil_file_actuator_fixed_wing(m_afname);
     initialize_domain();
     moving_wing_setup();
-    ActPhysicsTest act(sim());
+    ActPhysicsTestFixedWing act(sim());
     act.pre_init_actions();
     act.post_init_actions();
     act.pre_advance_work();
@@ -289,11 +289,11 @@ TEST_F(ActFixedWingTest, linear_motion) // pitch_table, 2D
 
 TEST_F(ActFixedWingTest, pitch_table_2D)
 {
-    write_airfoil_file(m_afname);
+    write_airfoil_file_actuator_fixed_wing(m_afname);
     write_pitch_file(m_ptname);
     initialize_domain();
     pitching_wing_2d_setup();
-    ActPhysicsTest act(sim());
+    ActPhysicsTestFixedWing act(sim());
     act.pre_init_actions();
     act.post_init_actions();
     act.pre_advance_work();

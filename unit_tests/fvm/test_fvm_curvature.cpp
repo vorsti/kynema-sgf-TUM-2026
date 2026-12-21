@@ -14,7 +14,7 @@ class FvmOpTestCurvature : public MeshTest
 
 namespace {
 
-void initialize_scalar(
+void initialize_scalar_fvm_curvature(
     const amrex::Geometry& geom,
     const amrex::Box& bx,
     const int pdegree,
@@ -60,7 +60,7 @@ amrex::Real curvature_test_impl(kynema_sgf::Field& scalar, const int pdegree)
     run_algorithm(scalar, [&](const int lev, const amrex::MFIter& mfi) {
         auto scalar_arr = scalar(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_scalar(geom[lev], bx, pdegree, coeff, scalar_arr);
+        initialize_scalar_fvm_curvature(geom[lev], bx, pdegree, coeff, scalar_arr);
     });
 
     auto curv_scalar = kynema_sgf::fvm::curvature(scalar);

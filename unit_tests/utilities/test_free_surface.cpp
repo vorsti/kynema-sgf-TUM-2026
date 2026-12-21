@@ -9,7 +9,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_vof(kynema_sgf::Field& vof_fld, amrex::Real water_level)
+void init_vof_free_surface(kynema_sgf::Field& vof_fld, amrex::Real water_level)
 {
     const auto& mesh = vof_fld.repo().mesh();
     const int nlevels = vof_fld.repo().num_active_levels();
@@ -484,7 +484,7 @@ TEST_F(FreeSurfaceTest, point)
     auto& vof = repo.declare_field("vof", 1, 2);
     setup_grid_0d(1);
 
-    init_vof(vof, m_water_level0);
+    init_vof_free_surface(vof, m_water_level0);
     auto& m_sim = sim();
     FreeSurfaceImpl tool(m_sim);
     tool.initialize("freesurface");
@@ -513,7 +513,7 @@ TEST_F(FreeSurfaceTest, plane)
     auto& vof = repo.declare_field("vof", 1, 2);
     setup_grid_2d(1);
 
-    init_vof(vof, m_water_level1);
+    init_vof_free_surface(vof, m_water_level1);
     auto& m_sim = sim();
     FreeSurfaceImpl tool(m_sim);
     tool.initialize("freesurface");
@@ -603,7 +603,7 @@ TEST_F(FreeSurfaceTest, multisampler)
     setup_grid_2d_narrow("freesurface1");
 
     // Initialize VOF distribution and access sim
-    init_vof(vof, m_water_level1);
+    init_vof_free_surface(vof, m_water_level1);
     auto& m_sim = sim();
 
     // Initialize first sampler
@@ -646,7 +646,7 @@ TEST_F(FreeSurfaceTest, regrid)
     rmesh.remesh();
 
     // Initialize VOF distribution and access sim
-    init_vof(vof, m_water_level1);
+    init_vof_free_surface(vof, m_water_level1);
     auto& rsim = rmesh.sim();
 
     // Initialize sampler and check result on initial mesh

@@ -16,7 +16,7 @@ class FvmOperatorsTest : public MeshTest
 
 namespace {
 
-void initialize_velocity(
+void initialize_velocity_fvm_operators(
     const amrex::Geometry& geom,
     const amrex::Box& bx,
     const int pdegree,
@@ -72,7 +72,7 @@ amrex::Real grad_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_operators(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto grad_vel = kynema_sgf::fvm::gradient(vel);
@@ -153,7 +153,7 @@ amrex::Real laplacian_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_operators(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto lap = kynema_sgf::fvm::laplacian(vel);
@@ -210,7 +210,7 @@ amrex::Real divergence_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_operators(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto div = kynema_sgf::fvm::divergence(vel);

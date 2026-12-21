@@ -20,7 +20,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_field(kynema_sgf::Field& fld)
+void init_field_sampling(kynema_sgf::Field& fld)
 {
     const auto& mesh = fld.repo().mesh();
     const int nlevels = fld.repo().num_active_levels();
@@ -210,9 +210,9 @@ TEST_F(SamplingTest, sampling)
     auto& pres = repo.declare_nd_field("pressure", 1, 2);
     auto& rho = repo.declare_field("density", 1, 2);
     auto& idxsum = repo.declare_int_field("idxsum", 1, 2);
-    init_field(vel);
-    init_field(pres);
-    init_field(rho);
+    init_field_sampling(vel);
+    init_field_sampling(pres);
+    init_field_sampling(rho);
     init_int_field(idxsum);
 
     {
@@ -251,9 +251,9 @@ TEST_F(SamplingTest, sampling_timing)
     auto& pres = repo.declare_nd_field("pressure", 1, 2);
     auto& rho = repo.declare_field("density", 1, 2);
     auto& idxsum = repo.declare_int_field("idxsum", 1, 2);
-    init_field(vel);
-    init_field(pres);
-    init_field(rho);
+    init_field_sampling(vel);
+    init_field_sampling(pres);
+    init_field_sampling(rho);
     init_int_field(idxsum);
 
     {
@@ -303,7 +303,7 @@ TEST_F(SamplingTest, interpolation_order)
 
     auto& repo = sim().repo();
     auto& rho = repo.declare_field("density", 1, 2);
-    init_field(rho);
+    init_field_sampling(rho);
 
     const amrex::Real x = 10.2_rt;
     const amrex::Real y = 20.3_rt;

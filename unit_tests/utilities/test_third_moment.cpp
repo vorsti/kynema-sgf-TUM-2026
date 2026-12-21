@@ -125,7 +125,7 @@ TEST_F(ThirdMomentAveragingTest, test_constant)
 
 namespace {
 
-void add_linear(
+void add_linear_third_moment(
     int dir,
     amrex::GpuArray<amrex::Real, AMREX_SPACEDIM> a,
     const amrex::Geometry& geom,
@@ -145,7 +145,7 @@ void add_linear(
     });
 }
 
-void init_for_max_level(
+void init_for_max_level_third_moment(
     const amrex::Geometry& geom,
     const amrex::Box& bx,
     const amrex::Array4<amrex::Real>& velocity)
@@ -193,7 +193,7 @@ TEST_F(ThirdMomentAveragingTest, test_linear)
         [&](const int lev, const amrex::MFIter& mfi) {
             auto vel = velocity[lev]->array(mfi);
             const auto& bx = mfi.validbox();
-            add_linear(dir, u0, mesh().Geom(0), bx, vel);
+            add_linear_third_moment(dir, u0, mesh().Geom(0), bx, vel);
         });
 
     kynema_sgf::FieldPlaneAveraging pa(velocityf, sim().time(), dir, 0);
@@ -249,7 +249,7 @@ TEST_F(ThirdMomentAveragingMaxLevelTest, test_max_level)
             auto vel = velocity[lev]->array(mfi);
             const auto& bx = mfi.validbox();
 
-            init_for_max_level(mesh().Geom(lev), bx, vel);
+            init_for_max_level_third_moment(mesh().Geom(lev), bx, vel);
         });
 
     constexpr int dir = 2;
@@ -277,7 +277,7 @@ TEST_F(ThirdMomentAveragingMaxLevelTest, test_max_level)
 
 namespace {
 
-void add_periodic(
+void add_periodic_third_moment(
     amrex::GpuArray<amrex::Real, AMREX_SPACEDIM> a,
     const amrex::Geometry& geom,
     const amrex::Box& bx,
@@ -335,7 +335,7 @@ void ThirdMomentAveragingTest::test_dir(int dir)
             auto vel = velocity[lev]->array(mfi);
             const auto& bx = mfi.validbox();
 
-            add_periodic(a, mesh().Geom(lev), bx, vel);
+            add_periodic_third_moment(a, mesh().Geom(lev), bx, vel);
         });
 
     kynema_sgf::FieldPlaneAveraging pa(velocityf, sim().time(), dir, 0);

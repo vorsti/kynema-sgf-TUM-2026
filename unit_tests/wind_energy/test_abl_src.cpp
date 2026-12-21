@@ -24,7 +24,7 @@ using namespace amrex::literals;
 namespace kynema_sgf_tests {
 
 namespace {
-amrex::Real get_val_at_height(
+amrex::Real get_val_at_height_abl_src(
     kynema_sgf::Field& field,
     const int lev,
     const int comp,
@@ -259,13 +259,13 @@ TEST_F(ABLMeshTest, rayleigh_damping)
     const int ny = 8;
     for (int n = 0; n < 5; ++n) {
         src_x_vals[n] =
-            get_val_at_height(src_term, 0, 0, ploz, dz, test_heights[n]) * tau /
+            get_val_at_height_abl_src(src_term, 0, 0, ploz, dz, test_heights[n]) * tau /
             nx / ny;
         src_y_vals[n] =
-            get_val_at_height(src_term, 0, 1, ploz, dz, test_heights[n]) * tau /
+            get_val_at_height_abl_src(src_term, 0, 1, ploz, dz, test_heights[n]) * tau /
             nx / ny;
         src_z_vals[n] =
-            get_val_at_height(src_term, 0, 2, ploz, dz, test_heights[n]) * tau /
+            get_val_at_height_abl_src(src_term, 0, 2, ploz, dz, test_heights[n]) * tau /
             nx / ny;
     }
 
@@ -472,7 +472,7 @@ TEST_F(ABLMeshTest, coriolis_height_variation)
 
 namespace {
 
-void init_abl_temperature_field(
+void init_abl_temperature_field_abl_src(
     int kdim, const amrex::Box& bx, const amrex::Array4<amrex::Real>& trac)
 {
     // Set tracer as a function of height with (dx = 1.0_rt)
@@ -523,7 +523,7 @@ TEST_F(ABLMeshTest, boussinesq)
     run_algorithm(temperature, [&](const int lev, const amrex::MFIter& mfi) {
         const auto bx = mfi.validbox();
         const auto& temp_arr = temperature(lev).array(mfi);
-        init_abl_temperature_field(kdim, bx, temp_arr);
+        init_abl_temperature_field_abl_src(kdim, bx, temp_arr);
     });
     bb(0, kynema_sgf::FieldState::Old, src_term(0));
 
@@ -570,7 +570,7 @@ TEST_F(ABLMeshTest, boussinesq_nph)
     run_algorithm(temperature, [&](const int lev, const amrex::MFIter& mfi) {
         const auto bx = mfi.validbox();
         const auto& temp_arr = temperature(lev).array(mfi);
-        init_abl_temperature_field(kdim, bx, temp_arr);
+        init_abl_temperature_field_abl_src(kdim, bx, temp_arr);
     });
     bb(0, kynema_sgf::FieldState::NPH, src_term(0));
 

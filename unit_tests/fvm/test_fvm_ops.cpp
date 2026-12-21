@@ -22,7 +22,7 @@ class FvmOpTest : public MeshTest
 
 namespace {
 
-void initialize_velocity(
+void initialize_velocity_fvm_ops(
     const amrex::Geometry& geom,
     const amrex::Box& bx,
     const int pdegree,
@@ -78,7 +78,7 @@ amrex::Real strainrate_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_ops(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto str = kynema_sgf::fvm::strainrate(vel);
@@ -135,7 +135,7 @@ amrex::Real nonlinearsum_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_ops(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto nonlinearsum = kynema_sgf::fvm::nonlinearsum(vel);
@@ -223,7 +223,7 @@ amrex::Real vorticity_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_ops(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto vorticity = kynema_sgf::fvm::vorticity(vel);
@@ -287,7 +287,7 @@ amrex::Real vorticity_mag_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_ops(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto vrt_mag = kynema_sgf::fvm::vorticity_mag(vel);
@@ -352,7 +352,7 @@ amrex::Real q_criterion_test_impl(kynema_sgf::Field& vel, const int pdegree)
     run_algorithm(vel, [&](const int lev, const amrex::MFIter& mfi) {
         auto vel_arr = vel(lev).array(mfi);
         const auto& bx = mfi.validbox();
-        initialize_velocity(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
+        initialize_velocity_fvm_ops(geom[lev], bx, pdegree, cu, cv, cw, vel_arr);
     });
 
     auto qcrit = kynema_sgf::fvm::q_criterion(vel);

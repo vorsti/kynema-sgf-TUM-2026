@@ -10,7 +10,7 @@ namespace kynema_sgf_tests {
 
 namespace {
 
-void init_velocity(
+void init_velocity_field_norms(
     kynema_sgf::Field& vel_fld,
     amrex::Real u,
     amrex::Real v,
@@ -36,7 +36,7 @@ void init_velocity(
     amrex::Gpu::streamSynchronize();
 }
 
-void init_velocity(
+void init_velocity_field_norms(
     const amrex::Real var_f,
     kynema_sgf::Field& vel_fld,
     const amrex::Real u,
@@ -283,7 +283,7 @@ TEST_F(FieldNormsTest, levelmask_on)
 
     // Initialize velocity distribution and access sim
     const amrex::Real lev0_fac = 1.5_rt;
-    init_velocity(velocity, m_u, m_v, m_w, lev0_fac);
+    init_velocity_field_norms(velocity, m_u, m_v, m_w, lev0_fac);
     auto& rsim = rmesh.sim();
 
     // Initialize IOManager because FieldNorms relies on it
@@ -353,7 +353,7 @@ TEST_F(FieldNormsTest, levelmask_on_with_box)
 
     // Initialize velocity distribution and access sim
     const amrex::Real lev0_fac = 1.5_rt;
-    init_velocity(velocity, m_u, m_v, m_w, lev0_fac);
+    init_velocity_field_norms(velocity, m_u, m_v, m_w, lev0_fac);
     auto& rsim = rmesh.sim();
 
     // Initialize IOManager because FieldNorms relies on it
@@ -410,7 +410,7 @@ TEST_F(FieldNormsTest, levelmask_off)
 
     // Initialize velocity distribution and access sim
     const amrex::Real lev0_fac = 1.5_rt;
-    init_velocity(velocity, m_u, m_v, m_w, lev0_fac);
+    init_velocity_field_norms(velocity, m_u, m_v, m_w, lev0_fac);
     auto& rsim = rmesh.sim();
 
     // Initialize IOManager because FieldNorms relies on it
@@ -484,7 +484,7 @@ TEST_F(FieldNormsTest, levelmask_on_int_refinement)
 
     // Initialize velocity distribution and access sim
     const amrex::Real lev0_fac = 1.5_rt;
-    init_velocity(velocity, m_u, m_v, m_w, lev0_fac);
+    init_velocity_field_norms(velocity, m_u, m_v, m_w, lev0_fac);
     auto& rsim = rmesh.sim();
 
     // Initialize IOManager because FieldNorms relies on it
@@ -607,7 +607,7 @@ TEST_F(FieldNormsTest, norm_types)
 
     // Initialize velocity distribution and access sim
     const amrex::Real factor = 0.1_rt;
-    init_velocity(factor, velocity, m_u, m_v, m_w);
+    init_velocity_field_norms(factor, velocity, m_u, m_v, m_w);
     auto& rsim = rmesh.sim();
 
     // Initialize IOManager because FieldNorms relies on it
@@ -675,7 +675,7 @@ TEST_F(FieldNormsTest, norm_vector_magnitude)
 
     // Initialize velocity distribution and access sim
     const amrex::Real factor = 0.1_rt;
-    init_velocity(factor, velocity, m_u, m_v, m_w);
+    init_velocity_field_norms(factor, velocity, m_u, m_v, m_w);
     auto& rsim = rmesh.sim();
 
     // Initialize IOManager because FieldNorms relies on it
