@@ -300,6 +300,9 @@ private:
 
     //! output format for bndry output
     std::string m_out_fmt{"native"};
+
+    //! constant factor applied to the ingested velocity (input mode only)
+    amrex::Real m_inflow_scale{1.0_rt};
 };
 
 } // namespace kynema_sgf

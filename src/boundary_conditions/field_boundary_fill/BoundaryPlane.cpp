@@ -378,6 +378,7 @@ BoundaryPlane::BoundaryPlane(CFDSim& sim)
         pp.query("output_and_use_initial_plane", m_output_init);
         m_is_static = m_is_static || m_output_init;
         pp.query("is_static", m_is_static);
+        pp.query("inflow_scaling_factor", m_inflow_scale);
         if (m_io_mode == io_mode::output || m_output_init) {
             pp.getarr("planes", m_planes);
         }
@@ -391,6 +392,7 @@ BoundaryPlane::BoundaryPlane(CFDSim& sim)
         pp_abl.query("bndry_output_and_use_initial_plane", m_output_init);
         m_is_static = m_is_static || m_output_init;
         pp_abl.query("bndry_is_static", m_is_static);
+        pp_abl.query("inflow_scaling_factor", m_inflow_scale);
         if (m_io_mode == io_mode::output || m_output_init) {
             pp_abl.getarr("bndry_planes", m_planes);
         }
@@ -416,6 +418,15 @@ BoundaryPlane::BoundaryPlane(CFDSim& sim)
             "revise input arguments.\n");
     }
     m_phase = parse_phase_condition(amrex::toLower(m_phase_str));
+
+    if (m_inflow_scale <= 0.0_rt) {
+        amrex::Abort(
+            "BoundaryPlane: inflow_scaling_factor must be positive.\n");
+    }
+    if (m_io_mode == io_mode::input && m_inflow_scale != 1.0_rt) {
+        amrex::Print() << "BoundaryPlane: inflow velocity scaled by "
+                       << m_inflow_scale << " on input\n";
+    }
 
 #ifndef KYNEMA_SGF_USE_NETCDF
     if (m_out_fmt == "netcdf") {
@@ -1510,6 +1521,10 @@ void BoundaryPlane::populate_data(
     const bool use_terrain_condition = is_velocity_field &&
                                        (m_terrain_blank_ptr != nullptr) &&
                                        !m_has_moving_terrain;
+    // Optional constant scaling of the ingested velocity (temperature, TKE
+    // etc. are not scaled), as in AMR-Wind PR #1808
+    const amrex::Real inflow_mult =
+        is_velocity_field ? m_inflow_scale : 1.0_rt;
 
     for (amrex::OrientationIter oit; oit != nullptr; ++oit) {
         auto ori = oit();
@@ -1575,9 +1590,11 @@ void BoundaryPlane::populate_data(
                         (use_vof_condition &&
                          vof_matches(
                              phase_condition, vof_arr(iv + shift_to_cc)))) {
-                        dest(iv, n + dcomp) = src_arr(
-                            iv[0] + shift_to_cc[0], iv[1] + shift_to_cc[1],
-                            iv[2] + shift_to_cc[2], n + nstart + orig_comp);
+                        dest(iv, n + dcomp) =
+                            inflow_mult *
+                            src_arr(
+                                iv[0] + shift_to_cc[0], iv[1] + shift_to_cc[1],
+                                iv[2] + shift_to_cc[2], n + nstart + orig_comp);
                     }
                     // If the terrain condition is met, blank the velocity to 0
                     // to prevent flow directly into static terrain or
