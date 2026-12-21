@@ -1,3 +1,5 @@
+> **TUM SuperMUC-NG branch.** Kynema-SGF with TUM fixes for actuator disks, FLLC, OpenFAST coupling and restarts, built and tested on LRZ SuperMUC-NG Phase 1 (CPU) and Phase 2 (Intel GPU). See [TUM_SUPERMUC.md](TUM_SUPERMUC.md) for the changes against upstream v4.2.0 and the build steps.
+
 # Kynema-SGF (formerly AMR-Wind)
 
 [Documentation](https://kynema.github.io/kynema-sgf) | [Nightly test dashboard](http://my.cdash.org/index.php?project=Kynema) 
